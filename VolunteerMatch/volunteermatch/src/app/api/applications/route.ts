@@ -1,0 +1,165 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calculateMatch } from "@/lib/matching";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.studentProfileId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { opportunityId, answers, message } = await req.json();
+    if (!opportunityId) {
+      return NextResponse.json({ error: "Missing opportunityId" }, { status: 400 });
+    }
+
+    const existing = await prisma.application.findUnique({
+      where: {
+        studentId_opportunityId: {
+          studentId: session.user.studentProfileId,
+          opportunityId,
+        },
+      },
+    });
+    if (existing) {
+      return NextResponse.json({ error: "Already applied" }, { status: 400 });
+    }
+
+    const profile = await prisma.studentProfile.findUnique({
+      where: { id: session.user.studentProfileId },
+    });
+    const opp = await prisma.volunteerOpportunity.findUnique({
+      where: { id: opportunityId },
+      include: {
+        categories: { include: { category: true } },
+        requiredSkills: { include: { skill: true } },
+      },
+    });
+
+    if (!opp || !profile) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    const match = calculateMatch(profile, opp);
+
+    const application = await prisma.application.create({
+      data: {
+        studentId: session.user.studentProfileId,
+        opportunityId,
+        status: "SUBMITTED",
+        answers: answers ? JSON.stringify(answers) : null,
+        message: message || null,
+        matchScore: match.score,
+        matchReasons: JSON.stringify(match.reasons),
+      },
+    });
+
+    return NextResponse.json(application);
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Failed to apply" }, { status: 500 });
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (session.user.role === "STUDENT" && session.user.studentProfileId) {
+      const apps = await prisma.application.findMany({
+        where: { studentId: session.user.studentProfileId },
+        include: {
+          opportunity: {
+            include: { organization: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      return NextResponse.json(apps);
+    }
+
+    if (session.user.role === "ORGANIZATION" && session.user.organizationId) {
+      const apps = await prisma.application.findMany({
+        where: {
+          opportunity: { organizationId: session.user.organizationId },
+        },
+        include: {
+          student: {
+            include: { user: true },
+          },
+          opportunity: true,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      return NextResponse.json(apps);
+    }
+
+    return NextResponse.json([]);
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Failed" }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.organizationId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { applicationId, status, hours } = await req.json();
+    if (!applicationId || !status) {
+      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    }
+
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+      include: { opportunity: true },
+    });
+
+    if (!app || app.opportunity.organizationId !== session.user.organizationId) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    const updated = await prisma.application.update({
+      where: { id: applicationId },
+      data: { status },
+    });
+
+    // If completed and hours provided, record hours
+    if (status === "COMPLETED" && hours && hours > 0) {
+      await prisma.volunteerHour.create({
+        data: {
+          studentId: app.studentId,
+          opportunityId: app.opportunityId,
+          hours: parseFloat(hours),
+          verified: true,
+        },
+      });
+      await prisma.studentProfile.update({
+        where: { id: app.studentId },
+        data: { totalHours: { increment: parseFloat(hours) } },
+      });
+      // Free a spot if needed logic can go here
+    }
+
+    if (status === "ACCEPTED") {
+      await prisma.volunteerOpportunity.update({
+        where: { id: app.opportunityId },
+        data: { spotsFilled: { increment: 1 } },
+      });
+    }
+
+    return NextResponse.json(updated);
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Failed" }, { status: 500 });
+  }
+}

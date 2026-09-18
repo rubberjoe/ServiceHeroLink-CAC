@@ -1,0 +1,250 @@
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { Navbar } from "@/components/Navbar";
+import { OpportunityCard } from "@/components/OpportunityCard";
+import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import Link from "next/link";
+import { Clock, Bookmark, FileText, ArrowRight } from "lucide-react";
+
+export default async function StudentDashboard() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) redirect("/login");
+  if (session.user.role !== "STUDENT") redirect("/org-dashboard");
+
+  const profile = await prisma.studentProfile.findUnique({
+    where: { id: session.user.studentProfileId! },
+    include: {
+      applications: {
+        include: {
+          opportunity: { include: { organization: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+      },
+      savedOpportunities: {
+        include: {
+          opportunity: {
+            include: {
+              organization: true,
+              categories: { include: { category: true } },
+            },
+          },
+        },
+        take: 4,
+      },
+      volunteerHours: true,
+    },
+  });
+
+  if (!profile) redirect("/profile");
+
+  // Recommended opportunities
+  const allOpps = await prisma.volunteerOpportunity.findMany({
+    where: { status: "OPEN" },
+    include: {
+      organization: true,
+      categories: { include: { category: true } },
+      requiredSkills: { include: { skill: true } },
+    },
+    take: 30,
+  });
+
+  const recommended = allOpps
+    .map((opp) => {
+      const match = calculateMatch(profile, opp);
+      let distance: number | null = null;
+      if (!opp.isRemote && profile.zipCode && opp.zipCode) {
+        const s = getCoordsFromZip(profile.zipCode);
+        const o =
+          opp.latitude && opp.longitude
+            ? { lat: opp.latitude, lng: opp.longitude }
+            : getCoordsFromZip(opp.zipCode);
+        if (s && o) distance = haversineDistance(s.lat, s.lng, o.lat, o.lng);
+      }
+      return {
+        ...opp,
+        matchScore: match.score,
+        matchReasons: match.reasons,
+        distance,
+        categories: opp.categories.map((c) => c.category.name),
+      };
+    })
+    .sort((a, b) => b.matchScore - a.matchScore)
+    .slice(0, 6);
+
+  const totalHours = profile.volunteerHours.reduce((sum, h) => sum + h.hours, 0);
+  const pendingApps = profile.applications.filter(
+    (a) => a.status === "SUBMITTED" || a.status === "REVIEWING"
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+            Welcome back, {session.user.name.split(" ")[0]}
+          </h1>
+          <p className="mt-1 text-slate-600">
+            Here’s what’s happening with your volunteering.
+          </p>
+        </div>
+
+        {/* Stats */}
+        <div className="mb-10 grid gap-4 sm:grid-cols-3">
+          <div className="card flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+              <Clock className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{totalHours.toFixed(1)}</p>
+              <p className="text-sm text-slate-500">Volunteer hours</p>
+            </div>
+          </div>
+          <div className="card flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-100 text-accent-600">
+              <FileText className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{pendingApps.length}</p>
+              <p className="text-sm text-slate-500">Pending applications</p>
+            </div>
+          </div>
+          <div className="card flex items-center gap-4 p-5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+              <Bookmark className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">
+                {profile.savedOpportunities.length}
+              </p>
+              <p className="text-sm text-slate-500">Saved opportunities</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Recommended */}
+        <section className="mb-12">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-slate-900">
+              Recommended for You
+            </h2>
+            <Link
+              href="/opportunities"
+              className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700"
+            >
+              View all <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {recommended.map((opp) => (
+              <OpportunityCard
+                key={opp.id}
+                id={opp.id}
+                title={opp.title}
+                organizationName={opp.organization.name}
+                city={opp.city}
+                state={opp.state}
+                startDate={opp.startDate}
+                startTime={opp.startTime}
+                endTime={opp.endTime}
+                spotsAvailable={opp.spotsAvailable}
+                spotsFilled={opp.spotsFilled}
+                categories={opp.categories}
+                matchScore={opp.matchScore}
+                matchReasons={opp.matchReasons}
+                distance={opp.distance}
+                isRemote={opp.isRemote}
+              />
+            ))}
+          </div>
+        </section>
+
+        {/* Applications & Saved */}
+        <div className="grid gap-8 lg:grid-cols-2">
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-slate-900">
+                Recent Applications
+              </h2>
+              <Link
+                href="/applications"
+                className="text-sm font-medium text-brand-600 hover:text-brand-700"
+              >
+                View all
+              </Link>
+            </div>
+            <div className="card divide-y divide-slate-100">
+              {profile.applications.length === 0 ? (
+                <p className="p-5 text-sm text-slate-500">
+                  No applications yet.{" "}
+                  <Link href="/opportunities" className="text-brand-600">
+                    Find opportunities
+                  </Link>
+                </p>
+              ) : (
+                profile.applications.map((app) => (
+                  <div key={app.id} className="flex items-center justify-between p-4">
+                    <div>
+                      <p className="font-medium text-slate-900">
+                        {app.opportunity.title}
+                      </p>
+                      <p className="text-sm text-slate-500">
+                        {app.opportunity.organization.name}
+                      </p>
+                    </div>
+                    <span
+                      className={`badge ${
+                        app.status === "ACCEPTED"
+                          ? "bg-brand-100 text-brand-800"
+                          : app.status === "REJECTED"
+                          ? "bg-red-100 text-red-800"
+                          : app.status === "COMPLETED"
+                          ? "bg-slate-100 text-slate-700"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {app.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-slate-900">
+                Saved Opportunities
+              </h2>
+            </div>
+            <div className="card divide-y divide-slate-100">
+              {profile.savedOpportunities.length === 0 ? (
+                <p className="p-5 text-sm text-slate-500">
+                  No saved opportunities yet.
+                </p>
+              ) : (
+                profile.savedOpportunities.map((s) => (
+                  <Link
+                    key={s.id}
+                    href={`/opportunities/${s.opportunity.id}`}
+                    className="block p-4 hover:bg-slate-50"
+                  >
+                    <p className="font-medium text-slate-900">
+                      {s.opportunity.title}
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      {s.opportunity.organization.name}
+                    </p>
+                  </Link>
+                ))
+              )}
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

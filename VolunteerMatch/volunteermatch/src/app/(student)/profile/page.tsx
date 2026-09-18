@@ -1,0 +1,262 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { Navbar } from "@/components/Navbar";
+import { INTERESTS, SKILLS, CATEGORIES, DAYS_OF_WEEK, TIME_SLOTS } from "@/lib/utils";
+
+export default function ProfilePage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [form, setForm] = useState({
+    name: "",
+    age: 16,
+    zipCode: "",
+    travelDistance: 15,
+    bio: "",
+    interests: [] as string[],
+    skills: [] as string[],
+    preferredCategories: [] as string[],
+    availableDays: [] as string[],
+  });
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+    if (status === "authenticated" && session?.user?.role !== "STUDENT") {
+      router.push("/org-dashboard");
+    }
+  }, [status, session, router]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    fetch("/api/profile")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.error) {
+          setForm({
+            name: data.name || "",
+            age: data.age || 16,
+            zipCode: data.zipCode || "",
+            travelDistance: data.travelDistance || 15,
+            bio: data.bio || "",
+            interests: data.interests || [],
+            skills: data.skills || [],
+            preferredCategories: data.preferredCategories || [],
+            availableDays: data.availableDays || [],
+          });
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [status]);
+
+  function toggle(arr: string[], item: string) {
+    return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
+  }
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setSuccess(false);
+    const res = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    setSaving(false);
+    if (res.ok) setSuccess(true);
+  }
+
+  if (loading || status === "loading") {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <div className="py-20 text-center text-slate-500">Loading profile...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+        <h1 className="text-2xl font-bold text-slate-900">Your Profile</h1>
+        <p className="mt-1 text-slate-600">
+          The more complete your profile, the better your match scores will be.
+        </p>
+
+        <form onSubmit={handleSave} className="mt-8 space-y-8">
+          {success && (
+            <div className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
+              Profile saved successfully!
+            </div>
+          )}
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Basics</h2>
+            <div>
+              <label className="label">Name</label>
+              <input
+                className="input"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="label">Age</label>
+                <input
+                  type="number"
+                  className="input"
+                  value={form.age}
+                  onChange={(e) =>
+                    setForm({ ...form, age: parseInt(e.target.value) || 16 })
+                  }
+                  min={13}
+                  max={25}
+                />
+              </div>
+              <div>
+                <label className="label">ZIP code</label>
+                <input
+                  className="input"
+                  value={form.zipCode}
+                  onChange={(e) => setForm({ ...form, zipCode: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="label">Travel distance (miles)</label>
+                <input
+                  type="number"
+                  className="input"
+                  value={form.travelDistance}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      travelDistance: parseInt(e.target.value) || 15,
+                    })
+                  }
+                  min={1}
+                  max={100}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="label">Bio (optional)</label>
+              <textarea
+                className="input min-h-[80px]"
+                value={form.bio}
+                onChange={(e) => setForm({ ...form, bio: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Interests</h2>
+            <div className="flex flex-wrap gap-2">
+              {INTERESTS.map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      interests: toggle(form.interests, i),
+                    })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                    form.interests.includes(i)
+                      ? "bg-brand-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {i}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Skills</h2>
+            <div className="flex flex-wrap gap-2">
+              {SKILLS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() =>
+                    setForm({ ...form, skills: toggle(form.skills, s) })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                    form.skills.includes(s)
+                      ? "bg-brand-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Preferred Categories</h2>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      preferredCategories: toggle(form.preferredCategories, c),
+                    })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                    form.preferredCategories.includes(c)
+                      ? "bg-brand-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Available Days</h2>
+            <div className="flex flex-wrap gap-2">
+              {DAYS_OF_WEEK.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      availableDays: toggle(form.availableDays, d),
+                    })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                    form.availableDays.includes(d)
+                      ? "bg-brand-600 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? "Saving..." : "Save Profile"}
+          </button>
+        </form>
+      </main>
+    </div>
+  );
+}
