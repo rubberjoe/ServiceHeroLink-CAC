@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    const { searchParams } = new URL(req.url);
+
+    const q = searchParams.get("q") || "";
+    const category = searchParams.get("category");
+    const day = searchParams.get("day");
+    const minAge = searchParams.get("minAge");
+    const sort = searchParams.get("sort") || "match";
+    const maxDistance = searchParams.get("maxDistance");
+
+    const opportunities = await prisma.volunteerOpportunity.findMany({
+      where: {
+        status: "OPEN",
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: q } },
+                { description: { contains: q } },
+                { city: { contains: q } },
+                { organization: { name: { contains: q } } },
+              ],
+            }
+          : {}),
+        ...(category
+          ? {
+              categories: {
+                some: { category: { name: category } },
+              },
+            }
+          : {}),
+      },
+      include: {
+        organization: true,
+        categories: { include: { category: true } },
+        requiredSkills: { include: { skill: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    let studentProfile = null;
+    if (session?.user?.studentProfileId) {
+      studentProfile = await prisma.studentProfile.findUnique({
+        where: { id: session.user.studentProfileId },
+      });
+    }
+
+    let results = opportunities.map((opp) => {
+      let matchScore: number | null = null;
+      let matchReasons: string[] = [];
+      let distance: number | null = null;
+
+      if (studentProfile) {
+        const match = calculateMatch(studentProfile, opp);
+        matchScore = match.score;
+        matchReasons = match.reasons;
+
+        if (!opp.isRemote && studentProfile.zipCode && opp.zipCode) {
+          const sCoords =
+            studentProfile.latitude && studentProfile.longitude
+              ? { lat: studentProfile.latitude, lng: studentProfile.longitude }
+              : getCoordsFromZip(studentProfile.zipCode);
+          const oCoords =
+            opp.latitude && opp.longitude
+              ? { lat: opp.latitude, lng: opp.longitude }
+              : getCoordsFromZip(opp.zipCode);
+          if (sCoords && oCoords) {
+            distance = haversineDistance(
+              sCoords.lat,
+              sCoords.lng,
+              oCoords.lat,
+              oCoords.lng
+            );
+          }
+        }
+      }
+
+      // Filter by day if requested
+      if (day) {
+        const days = opp.daysOfWeek ? JSON.parse(opp.daysOfWeek) : [];
+        if (!days.map((d: string) => d.toLowerCase()).includes(day.toLowerCase())) {
+          return null;
+        }
+      }
+
+      // Filter by max distance
+      if (maxDistance && distance != null && distance > parseFloat(maxDistance)) {
+        return null;
+      }
+
+      return {
+        id: opp.id,
+        title: opp.title,
+        description: opp.description,
+        organizationName: opp.organization.name,
+        organizationId: opp.organizationId,
+        city: opp.city,
+        state: opp.state,
+        zipCode: opp.zipCode,
+        startDate: opp.startDate,
+        endDate: opp.endDate,
+        startTime: opp.startTime,
+        endTime: opp.endTime,
+        daysOfWeek: opp.daysOfWeek ? JSON.parse(opp.daysOfWeek) : [],
+        spotsAvailable: opp.spotsAvailable,
+        spotsFilled: opp.spotsFilled,
+        minAge: opp.minAge,
+        maxAge: opp.maxAge,
+        isRemote: opp.isRemote,
+        categories: opp.categories.map((c) => c.category.name),
+        skills: opp.requiredSkills.map((s) => ({
+          name: s.skill.name,
+          required: s.isRequired,
+        })),
+        matchScore,
+        matchReasons,
+        distance,
+        createdAt: opp.createdAt,
+      };
+    });
+
+    results = results.filter(Boolean) as typeof results;
+
+    // Sort
+    if (sort === "match") {
+      results.sort((a, b) => (b!.matchScore || 0) - (a!.matchScore || 0));
+    } else if (sort === "distance") {
+      results.sort((a, b) => (a!.distance || 999) - (b!.distance || 999));
+    } else if (sort === "date") {
+      results.sort(
+        (a, b) =>
+          new Date(a!.startDate || 0).getTime() -
+          new Date(b!.startDate || 0).getTime()
+      );
+    } else if (sort === "newest") {
+      results.sort(
+        (a, b) =>
+          new Date(b!.createdAt).getTime() - new Date(a!.createdAt).getTime()
+      );
+    }
+
+    return NextResponse.json(results);
+  } catch (error) {
+    console.error("Opportunities error:", error);
+    return NextResponse.json({ error: "Failed to fetch" }, { status: 500 });
+  }
+}

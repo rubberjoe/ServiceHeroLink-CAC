@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
+import {
+  HeartHandshake,
+  Search,
+  Users,
+  Calendar,
+  MapPin,
+  ArrowRight,
+  Sparkles,
+} from "lucide-react";
+
+export default function HomePage() {
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-40" />
+        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
+          <div className="max-w-3xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm backdrop-blur">
+              <Sparkles className="h-4 w-4" />
+              Smart matching for students
+            </div>
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              Find volunteer opportunities that actually fit you
+            </h1>
+            <p className="mt-6 text-lg text-brand-100 sm:text-xl">
+              VolunteerMatch connects students with opportunities based on your
+              interests, skills, schedule, age, and location — with real match
+              scores so you know why each one is a good fit.
+            </p>
+            <div className="mt-10 flex flex-wrap gap-4">
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-semibold text-brand-700 shadow-lg transition hover:bg-brand-50"
+              >
+                Get started free
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/opportunities"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                Browse opportunities
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="text-center">
+          <h2 className="text-3xl font-bold text-slate-900">
+            Built for students who want to make a difference
+          </h2>
+          <p className="mt-3 text-lg text-slate-600">
+            No more endless scrolling through listings that don’t match your life.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              icon: Search,
+              title: "Smart Matching",
+              desc: "Every opportunity gets a real match percentage based on your profile — interests, skills, days, distance, and more.",
+            },
+            {
+              icon: MapPin,
+              title: "Location Aware",
+              desc: "Enter your ZIP code and travel range. See approximate distances without sharing your exact address.",
+            },
+            {
+              icon: Calendar,
+              title: "Fits Your Schedule",
+              desc: "Tell us your available days and times. We only recommend opportunities that work with your life.",
+            },
+            {
+              icon: Users,
+              title: "Track Your Impact",
+              desc: "Apply, get accepted, log hours, and keep a history of everything you’ve contributed.",
+            },
+          ].map((f) => (
+            <div key={f.title} className="card p-6">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-brand-100 text-brand-600">
+                <f.icon className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900">{f.title}</h3>
+              <p className="mt-2 text-sm text-slate-600">{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-gradient-to-r from-brand-600 to-brand-800 px-8 py-12 text-center text-white sm:px-16">
+            <HeartHandshake className="mx-auto h-12 w-12 opacity-90" />
+            <h2 className="mt-4 text-2xl font-bold sm:text-3xl">
+              Ready to start volunteering?
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-brand-100">
+              Create a free student account in under two minutes. Organizations
+              can post opportunities and manage applications right away.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <Link
+                href="/register?role=student"
+                className="rounded-lg bg-white px-6 py-3 text-base font-semibold text-brand-700 shadow transition hover:bg-brand-50"
+              >
+                I’m a student
+              </Link>
+              <Link
+                href="/register?role=organization"
+                className="rounded-lg border border-white/40 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                I’m an organization
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-slate-200 bg-slate-50 py-8">
+        <div className="mx-auto max-w-7xl px-4 text-center text-sm text-slate-500">
+          © {new Date().getFullYear()} VolunteerMatch. Built to connect students with meaningful service.
+        </div>
+      </footer>
+    </div>
+  );
+}
