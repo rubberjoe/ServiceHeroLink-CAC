@@ -9,7 +9,7 @@ const registerSchema = z.object({
   name: z.string().min(2),
   role: z.enum(["STUDENT", "ORGANIZATION"]),
   // Student fields
-  age: z.number().min(13).max(25).optional(),
+  age: z.number().min(13).max(120).optional(),
   zipCode: z.string().optional(),
   // Org fields
   orgName: z.string().optional(),

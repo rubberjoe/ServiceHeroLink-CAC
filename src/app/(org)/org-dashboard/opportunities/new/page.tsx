@@ -86,8 +86,9 @@ export default function NewOpportunityPage() {
 
           <div className="card space-y-4 p-6">
             <div>
-              <label className="label">Title *</label>
+              <label className="label" htmlFor="title">Title *</label>
               <input
+                id="title"
                 className="input"
                 required
                 value={form.title}
@@ -95,8 +96,9 @@ export default function NewOpportunityPage() {
               />
             </div>
             <div>
-              <label className="label">Description *</label>
+              <label className="label" htmlFor="description">Description *</label>
               <textarea
+                id="description"
                 className="input min-h-[120px]"
                 required
                 value={form.description}
@@ -106,8 +108,9 @@ export default function NewOpportunityPage() {
               />
             </div>
             <div>
-              <label className="label">Requirements</label>
+              <label className="label" htmlFor="requirements">Requirements</label>
               <textarea
+                id="requirements"
                 className="input min-h-[80px]"
                 value={form.requirements}
                 onChange={(e) =>
@@ -121,25 +124,31 @@ export default function NewOpportunityPage() {
             <h2 className="font-semibold">Location & Schedule</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="label">City</label>
+                <label className="label" htmlFor="city">City</label>
                 <input
+                  id="city"
                   className="input"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                 />
               </div>
               <div>
-                <label className="label">State</label>
+                <label className="label" htmlFor="state">State</label>
                 <input
+                  id="state"
                   className="input"
                   value={form.state}
                   onChange={(e) => setForm({ ...form, state: e.target.value })}
                 />
               </div>
               <div>
-                <label className="label">ZIP</label>
+                <label className="label" htmlFor="zipCode">ZIP</label>
                 <input
+                  id="zipCode"
                   className="input"
+                  pattern="[0-9]{5}"
+                  maxLength={5}
+                  title="Enter a 5-digit ZIP code"
                   value={form.zipCode}
                   onChange={(e) =>
                     setForm({ ...form, zipCode: e.target.value })
@@ -149,10 +158,12 @@ export default function NewOpportunityPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="label">Start date</label>
+                <label className="label" htmlFor="startDate">Start date</label>
                 <input
+                  id="startDate"
                   type="date"
                   className="input"
+                  min={new Date().toISOString().split("T")[0]}
                   value={form.startDate}
                   onChange={(e) =>
                     setForm({ ...form, startDate: e.target.value })
@@ -160,8 +171,9 @@ export default function NewOpportunityPage() {
                 />
               </div>
               <div>
-                <label className="label">Start time</label>
+                <label className="label" htmlFor="startTime">Start time</label>
                 <input
+                  id="startTime"
                   type="time"
                   className="input"
                   value={form.startTime}
@@ -171,8 +183,9 @@ export default function NewOpportunityPage() {
                 />
               </div>
               <div>
-                <label className="label">End time</label>
+                <label className="label" htmlFor="endTime">End time</label>
                 <input
+                  id="endTime"
                   type="time"
                   className="input"
                   value={form.endTime}
@@ -212,10 +225,12 @@ export default function NewOpportunityPage() {
             <h2 className="font-semibold">Details</h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="label">Spots available</label>
+                <label className="label" htmlFor="spotsAvailable">Spots available</label>
                 <input
+                  id="spotsAvailable"
                   type="number"
                   className="input"
+                  min={1}
                   value={form.spotsAvailable}
                   onChange={(e) =>
                     setForm({
@@ -226,10 +241,12 @@ export default function NewOpportunityPage() {
                 />
               </div>
               <div>
-                <label className="label">Min age</label>
+                <label className="label" htmlFor="minAge">Min age</label>
                 <input
+                  id="minAge"
                   type="number"
                   className="input"
+                  min={13}
                   value={form.minAge}
                   onChange={(e) =>
                     setForm({
@@ -240,10 +257,12 @@ export default function NewOpportunityPage() {
                 />
               </div>
               <div>
-                <label className="label">Max age (optional)</label>
+                <label className="label" htmlFor="maxAge">Max age (optional)</label>
                 <input
+                  id="maxAge"
                   type="number"
                   className="input"
+                  min={13}
                   value={form.maxAge}
                   onChange={(e) =>
                     setForm({ ...form, maxAge: e.target.value })
@@ -300,10 +319,11 @@ export default function NewOpportunityPage() {
               </div>
             </div>
             <div>
-              <label className="label">
+              <label className="label" htmlFor="questions">
                 Application questions (one per line)
               </label>
               <textarea
+                id="questions"
                 className="input min-h-[80px]"
                 placeholder="What experience do you have?&#10;Why do you want to volunteer?"
                 value={form.questions}

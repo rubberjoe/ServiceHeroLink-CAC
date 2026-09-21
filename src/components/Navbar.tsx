@@ -30,6 +30,7 @@ export function Navbar() {
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },
+        { href: "/about", label: "About" },
         { href: "/login", label: "Log in" },
         { href: "/register", label: "Sign up" },
       ];
@@ -39,7 +40,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href={session ? (isStudent ? "/dashboard" : "/org-dashboard") : "/"} className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white">
-            <HeartHandshake className="h-5 w-5" />
+            <HeartHandshake className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="text-lg font-bold text-slate-900">
             Volunteer<span className="text-brand-600">Match</span>
@@ -66,17 +67,20 @@ export function Navbar() {
               onClick={() => signOut({ callbackUrl: "/" })}
               className="ml-2 flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
               Sign out
             </button>
           )}
         </nav>
 
         <button
+          type="button"
           className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
           onClick={() => setOpen(!open)}
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
         >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
         </button>
       </div>
 
@@ -103,7 +107,7 @@ export function Navbar() {
                 onClick={() => signOut({ callbackUrl: "/" })}
                 className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign out
               </button>
             )}

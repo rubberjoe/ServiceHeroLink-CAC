@@ -24,6 +24,7 @@ export default function ApplicationsPage() {
   const router = useRouter();
   const [apps, setApps] = useState<App[]>([]);
   const [loading, setLoading] = useState(true);
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -40,6 +41,23 @@ export default function ApplicationsPage() {
       .catch(() => setLoading(false));
   }, [status]);
 
+  async function withdraw(id: string) {
+    if (!confirm("Withdraw this application?")) return;
+    setWithdrawing(id);
+    const res = await fetch("/api/applications", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ applicationId: id }),
+    });
+    setWithdrawing(null);
+    if (res.ok) {
+      setApps((prev) => prev.filter((a) => a.id !== id));
+    } else {
+      const data = await res.json();
+      alert(data.error || "Could not withdraw");
+    }
+  }
+
   const statusColor: Record<string, string> = {
     SUBMITTED: "bg-amber-100 text-amber-800",
     REVIEWING: "bg-blue-100 text-blue-800",
@@ -54,7 +72,7 @@ export default function ApplicationsPage() {
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <h1 className="text-2xl font-bold text-slate-900">My Applications</h1>
         <p className="mt-1 text-slate-600">
-          Track the status of every opportunity you’ve applied to.
+          Track the status of every opportunity you&apos;ve applied to.
         </p>
 
         {loading ? (
@@ -69,21 +87,23 @@ export default function ApplicationsPage() {
         ) : (
           <div className="mt-8 space-y-3">
             {apps.map((app) => (
-              <Link
+              <div
                 key={app.id}
-                href={`/opportunities/${app.opportunity.id}`}
-                className="card flex flex-col gap-2 p-5 transition hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+                className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="font-semibold text-slate-900">
+                  <Link
+                    href={`/opportunities/${app.opportunity.id}`}
+                    className="font-semibold text-slate-900 hover:text-brand-700"
+                  >
                     {app.opportunity.title}
-                  </p>
+                  </Link>
                   <p className="text-sm text-slate-500">
                     {app.opportunity.organization.name} · Applied{" "}
                     {formatDate(app.createdAt)}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {app.matchScore != null && (
                     <span className="text-sm text-slate-500">
                       {app.matchScore}% match
@@ -94,8 +114,18 @@ export default function ApplicationsPage() {
                   >
                     {app.status}
                   </span>
+                  {app.status !== "COMPLETED" && app.status !== "REJECTED" && (
+                    <button
+                      type="button"
+                      className="text-sm font-medium text-red-600 hover:text-red-700"
+                      disabled={withdrawing === app.id}
+                      onClick={() => withdraw(app.id)}
+                    >
+                      {withdrawing === app.id ? "Withdrawing..." : "Withdraw"}
+                    </button>
+                  )}
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         )}

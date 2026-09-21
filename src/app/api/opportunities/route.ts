@@ -52,7 +52,19 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    let results = opportunities.map((opp) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    // Hide opportunities whose end (or start) date is in the past
+    const activeOpps = opportunities.filter((opp) => {
+      const d = opp.endDate || opp.startDate;
+      if (!d) return true;
+      const end = new Date(d);
+      end.setHours(23, 59, 59, 999);
+      return end >= now;
+    });
+
+    let results = activeOpps.map((opp) => {
       let matchScore: number | null = null;
       let matchReasons: string[] = [];
       let distance: number | null = null;

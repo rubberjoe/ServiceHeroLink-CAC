@@ -56,25 +56,21 @@ const ZIP_COORDS: Record<string, { lat: number; lng: number; city: string; state
 };
 
 export function getCoordsFromZip(zip: string | null | undefined): { lat: number; lng: number } | null {
-  if (!zip || zip.length < 3) return null;
-  const prefix = zip.substring(0, 3);
+  if (!zip) return null;
+  // Require a real 5-digit US ZIP
+  const cleaned = String(zip).replace(/\D/g, "");
+  if (cleaned.length < 5) return null;
+  const prefix = cleaned.substring(0, 3);
   const data = ZIP_COORDS[prefix];
   if (data) return { lat: data.lat, lng: data.lng };
-  // Fallback approximate based on first digit
-  const first = zip[0];
-  const fallbacks: Record<string, { lat: number; lng: number }> = {
-    "0": { lat: 42.0, lng: -71.0 },
-    "1": { lat: 40.7, lng: -74.0 },
-    "2": { lat: 38.9, lng: -77.0 },
-    "3": { lat: 33.7, lng: -84.4 },
-    "4": { lat: 41.5, lng: -81.7 },
-    "5": { lat: 44.9, lng: -93.2 },
-    "6": { lat: 41.8, lng: -87.6 },
-    "7": { lat: 32.7, lng: -96.8 },
-    "8": { lat: 39.7, lng: -104.9 },
-    "9": { lat: 34.0, lng: -118.2 },
-  };
-  return fallbacks[first] || { lat: 39.8, lng: -98.5 }; // geographic center of US
+  // Unknown ZIP prefix — do NOT invent a location (would show 0 miles incorrectly)
+  return null;
+}
+
+export function isValidZip(zip: string | null | undefined): boolean {
+  if (!zip) return false;
+  const cleaned = String(zip).replace(/\D/g, "");
+  return cleaned.length === 5;
 }
 
 export function haversineDistance(
@@ -255,11 +251,11 @@ export function calculateMatch(
         reasons.push(`${distanceMiles} miles away`);
       } else if (distanceMiles <= maxTravel * 1.5) {
         earnedScore += 0.3 * distanceWeight;
-        reasons.push(`${distanceMiles} miles away (slightly outside preferred range)`);
+        reasons.push(`Slightly outside preferred range (${distanceMiles} mi)`);
       } else {
         // Still some points but low
         earnedScore += 0.1 * distanceWeight;
-        reasons.push(`${distanceMiles} miles away (outside travel range)`);
+        reasons.push(`Outside your travel range (${distanceMiles} mi)`);
       }
     } else {
       earnedScore += distanceWeight * 0.4;

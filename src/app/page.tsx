@@ -28,7 +28,7 @@ export default function HomePage() {
               Find volunteer opportunities that actually fit you
             </h1>
             <p className="mt-6 text-lg text-brand-100 sm:text-xl">
-              VolunteerMatch connects students with opportunities based on your
+              ServePath connects students with opportunities based on your
               interests, skills, schedule, age, and location — with real match
               scores so you know why each one is a good fit.
             </p>
@@ -55,7 +55,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="text-center">
           <h2 className="text-3xl font-bold text-slate-900">
-            Built for students who want to make a difference
+            Built for people who want to make a difference
           </h2>
           <p className="mt-3 text-lg text-slate-600">
             No more endless scrolling through listings that don’t match your life.
@@ -96,6 +96,41 @@ export default function HomePage() {
         </div>
       </section>
 
+
+      {/* Sample match demo */}
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+              Real match scores, not random numbers
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-slate-600">
+              ServePath scores every opportunity against your profile — interests, skills,
+              schedule, age, and distance — then explains why it matched.
+            </p>
+          </div>
+          <div className="mx-auto mt-10 max-w-md rounded-xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-slate-900">STEM Tutoring for Middle Schoolers</h3>
+                <p className="text-sm text-slate-500">TechBridge Youth · New York, NY</p>
+              </div>
+              <span className="badge match-high text-sm font-bold">92% Match</span>
+            </div>
+            <ul className="mt-4 space-y-1.5 text-sm text-slate-600">
+              <li className="flex gap-1.5"><span className="text-brand-500">✓</span> Matches your interest in STEM</li>
+              <li className="flex gap-1.5"><span className="text-brand-500">✓</span> You have the required Tutoring skill</li>
+              <li className="flex gap-1.5"><span className="text-brand-500">✓</span> Available on Saturday</li>
+              <li className="flex gap-1.5"><span className="text-brand-500">✓</span> 4.2 miles away</li>
+              <li className="flex gap-1.5"><span className="text-brand-500">✓</span> You meet the age requirement</li>
+            </ul>
+            <p className="mt-4 text-xs text-slate-500">
+              Example for a volunteer with STEM interests, tutoring skill, and Saturday availability near ZIP 10001.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -113,7 +148,7 @@ export default function HomePage() {
                 href="/register?role=student"
                 className="rounded-lg bg-white px-6 py-3 text-base font-semibold text-brand-700 shadow transition hover:bg-brand-50"
               >
-                I’m a student
+                I’m a volunteer
               </Link>
               <Link
                 href="/register?role=organization"
@@ -128,7 +163,12 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-slate-50 py-8">
         <div className="mx-auto max-w-7xl px-4 text-center text-sm text-slate-500">
-          © {new Date().getFullYear()} VolunteerMatch. Built to connect students with meaningful service.
+          <p>© {new Date().getFullYear()} ServePath. Built to connect people with meaningful service.</p>
+          <p className="mt-2 space-x-3">
+            <a href="/about" className="text-brand-600 hover:underline">About</a>
+            <a href="/privacy" className="text-brand-600 hover:underline">Privacy</a>
+            <a href="/opportunities" className="text-brand-600 hover:underline">Browse</a>
+          </p>
         </div>
       </footer>
     </div>

@@ -3,9 +3,15 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "VolunteerMatch — Find Opportunities That Fit You",
+  title: {
+    default: "ServePath — Find Volunteer Opportunities That Fit You",
+    template: "%s — ServePath",
+  },
   description:
-    "Connect students with volunteer opportunities that match their interests, skills, schedule, and location.",
+    "Connect with volunteer opportunities that match your interests, skills, schedule, and location. Real match scores explained.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
