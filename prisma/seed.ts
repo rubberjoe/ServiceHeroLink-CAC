@@ -148,7 +148,7 @@ async function main() {
     {
       email: "alex@student.edu",
       name: "Alex Rivera",
-      age: 17,
+      age: 22,
       zipCode: "10001",
       city: "New York",
       interests: ["STEM", "Education", "Technology"],
@@ -160,7 +160,7 @@ async function main() {
     {
       email: "jordan@student.edu",
       name: "Jordan Lee",
-      age: 16,
+      age: 35,
       zipCode: "94102",
       city: "San Francisco",
       interests: ["Environment", "Animals", "Community Service"],
@@ -172,7 +172,7 @@ async function main() {
     {
       email: "sam@student.edu",
       name: "Sam Patel",
-      age: 18,
+      age: 16,
       zipCode: "60601",
       city: "Chicago",
       interests: ["Food Assistance", "Senior Assistance", "Community Service"],
@@ -441,7 +441,7 @@ async function main() {
   }
 
   console.log("Seed completed successfully!");
-  console.log("Demo accounts:");
+  console.log("Demo accounts (password: CHANGE_ME_student / CHANGE_ME_org):");
   console.log("  Student: alex@student.edu / CHANGE_ME_student");
   console.log("  Student: jordan@student.edu / CHANGE_ME_student");
   console.log("  Student: sam@student.edu / CHANGE_ME_student");

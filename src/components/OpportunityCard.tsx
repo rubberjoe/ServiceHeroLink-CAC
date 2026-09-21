@@ -105,7 +105,7 @@ export function OpportunityCard({
           <div className="flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 shrink-0" />
             <span>
-              {spotsLeft > 0 ? `${spotsLeft} spots left` : "Full"}
+              {spotsLeft > 0 ? `${spotsLeft} open spots` : "Full"}
             </span>
           </div>
         </div>

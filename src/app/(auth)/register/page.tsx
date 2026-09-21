@@ -19,6 +19,7 @@ function RegisterForm() {
   const [age, setAge] = useState(16);
   const [zipCode, setZipCode] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [parentConsent, setParentConsent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -76,7 +77,7 @@ function RegisterForm() {
           <HeartHandshake className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-        <p className="mt-1 text-slate-600">Join VolunteerMatch in under a minute</p>
+        <p className="mt-1 text-slate-600">Join ServePath in under a minute</p>
       </div>
 
       <form onSubmit={handleSubmit} className="card p-6 space-y-4">
@@ -121,6 +122,7 @@ function RegisterForm() {
           <input
             id="name"
             className="input"
+            autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -150,6 +152,7 @@ function RegisterForm() {
             id="email"
             type="email"
             className="input"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -164,6 +167,7 @@ function RegisterForm() {
             id="password"
             type="password"
             className="input"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -184,8 +188,10 @@ function RegisterForm() {
                 value={age}
                 onChange={(e) => setAge(parseInt(e.target.value) || 16)}
                 min={13}
-                max={25}
+                max={120}
+                required
               />
+              <p className="mt-1 text-xs text-slate-500">Ages 13 and up. Open to everyone.</p>
             </div>
             <div>
               <label className="label" htmlFor="zip">
@@ -195,9 +201,16 @@ function RegisterForm() {
                 id="zip"
                 className="input"
                 value={zipCode}
-                onChange={(e) => setZipCode(e.target.value)}
+                onChange={(e) => setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))}
                 placeholder="e.g. 10001"
+                pattern="[0-9]{5}"
+                maxLength={5}
+                title="Enter a 5-digit ZIP code"
+                autoComplete="postal-code"
               />
+              <p className="mt-1 text-xs text-slate-500">
+                We use ZIP codes for distance only — never your street address.
+              </p>
             </div>
           </>
         )}
@@ -217,7 +230,32 @@ function RegisterForm() {
           </div>
         )}
 
-        <button type="submit" className="btn-primary w-full" disabled={loading}>
+        {role === "STUDENT" && age < 18 && (
+          <label className="flex items-start gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={parentConsent}
+              onChange={(e) => setParentConsent(e.target.checked)}
+              required={age < 18}
+            />
+            <span>
+              I confirm a parent or guardian is aware that I am creating this account
+              and may volunteer through ServePath.
+            </span>
+          </label>
+        )}
+
+        <p className="text-xs text-slate-500">
+          After signing up you can add interests, skills, and availability on your profile
+          to improve match scores.
+        </p>
+
+        <button
+          type="submit"
+          className="btn-primary w-full"
+          disabled={loading || (role === "STUDENT" && age < 18 && !parentConsent)}
+        >
           {loading ? "Creating account..." : "Create account"}
         </button>
       </form>

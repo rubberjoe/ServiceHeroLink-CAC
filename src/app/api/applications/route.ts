@@ -43,6 +43,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    // Block applying to past opportunities
+    const checkDate = opp.endDate || opp.startDate;
+    if (checkDate) {
+      const end = new Date(checkDate);
+      end.setHours(23, 59, 59, 999);
+      if (end < new Date()) {
+        return NextResponse.json(
+          { error: "This opportunity has already ended" },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (opp.status !== "OPEN") {
+      return NextResponse.json(
+        { error: "This opportunity is no longer accepting applications" },
+        { status: 400 }
+      );
+    }
+
     const match = calculateMatch(profile, opp);
 
     const application = await prisma.application.create({
@@ -158,6 +178,41 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json(updated);
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json({ error: "Failed" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.studentProfileId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { applicationId } = await req.json();
+    if (!applicationId) {
+      return NextResponse.json({ error: "Missing applicationId" }, { status: 400 });
+    }
+
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+    });
+
+    if (!app || app.studentId !== session.user.studentProfileId) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    if (app.status === "COMPLETED") {
+      return NextResponse.json(
+        { error: "Cannot withdraw a completed application" },
+        { status: 400 }
+      );
+    }
+
+    await prisma.application.delete({ where: { id: applicationId } });
+    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

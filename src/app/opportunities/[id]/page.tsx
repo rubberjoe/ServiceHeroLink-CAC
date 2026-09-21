@@ -218,7 +218,7 @@ export default function OpportunityDetailPage() {
               )}
               <span className="flex items-center gap-1.5">
                 <Users className="h-4 w-4" />
-                {spotsLeft > 0 ? `${spotsLeft} spots left` : "Full"}
+                {spotsLeft > 0 ? `${spotsLeft} open spots (accepted volunteers)` : "Full"}
               </span>
               {opp.daysOfWeek.length > 0 && (
                 <span className="flex items-center gap-1.5">
@@ -289,11 +289,22 @@ export default function OpportunityDetailPage() {
               <p className="mt-1 font-medium text-slate-800">
                 {opp.organization.name}
               </p>
+              <p className="mt-1 text-xs text-amber-700 bg-amber-50 inline-block rounded px-2 py-0.5">
+                Organization not independently verified
+              </p>
               {opp.organization.description && (
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-slate-600">
                   {opp.organization.description}
                 </p>
               )}
+              <p className="mt-3 text-sm">
+                <a
+                  href={`mailto:support@servepath.example?subject=Report listing: ${encodeURIComponent(opp.title)}`}
+                  className="text-slate-500 underline hover:text-slate-700"
+                >
+                  Report this listing
+                </a>
+              </p>
             </section>
 
             {/* Actions */}

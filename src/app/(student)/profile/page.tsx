@@ -117,7 +117,7 @@ export default function ProfilePage() {
                     setForm({ ...form, age: parseInt(e.target.value) || 16 })
                   }
                   min={13}
-                  max={25}
+                  max={120}
                 />
               </div>
               <div>
