@@ -12,25 +12,27 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          return null;
-        }
+        if (!credentials?.email || !credentials?.password) return null;
 
         const user = await prisma.user.findUnique({
           where: { email: credentials.email.toLowerCase() },
           include: {
             studentProfile: true,
             organization: true,
+            memberships: { take: 1 },
           },
         });
 
         if (!user) return null;
+        if (user.status === "SUSPENDED" || user.status === "DEACTIVATED") return null;
 
-        const isValid = await bcrypt.compare(
-          credentials.password,
-          user.passwordHash
-        );
+        const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!isValid) return null;
+
+        const orgId =
+          user.organization?.id ||
+          user.memberships[0]?.organizationId ||
+          undefined;
 
         return {
           id: user.id,
@@ -38,7 +40,7 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           role: user.role,
           studentProfileId: user.studentProfile?.id,
-          organizationId: user.organization?.id,
+          organizationId: orgId,
         };
       },
     }),
@@ -69,7 +71,7 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: 30 * 24 * 60 * 60,
   },
   secret: process.env.NEXTAUTH_SECRET,
 };

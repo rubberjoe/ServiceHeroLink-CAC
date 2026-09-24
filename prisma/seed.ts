@@ -7,6 +7,12 @@ async function main() {
   console.log("Seeding database...");
 
   // Clear existing (for re-seed)
+  await prisma.adminNotification.deleteMany();
+  await prisma.adminNote.deleteMany();
+  await prisma.auditLog.deleteMany();
+  await prisma.report.deleteMany();
+  await prisma.organizationVerification.deleteMany();
+  await prisma.organizationMember.deleteMany();
   await prisma.volunteerHour.deleteMany();
   await prisma.savedOpportunity.deleteMany();
   await prisma.application.deleteMany();
@@ -126,7 +132,9 @@ async function main() {
         organization: {
           create: {
             name: o.name,
+            slug: o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
             description: o.description,
+            mission: o.description,
             email: o.email,
             phone: o.phone,
             city: o.city,
@@ -134,12 +142,67 @@ async function main() {
             zipCode: o.zipCode,
             latitude: o.latitude,
             longitude: o.longitude,
+            verificationStatus: "VERIFIED",
+            causes: JSON.stringify(["Community Service", "Education"]),
           },
         },
       },
       include: { organization: true },
     });
     organizations.push(user.organization!);
+  }
+
+  
+
+  for (const org of organizations) {
+    const owner = await prisma.organization.findUnique({ where: { id: org.id } });
+    if (owner) {
+      await prisma.organizationMember.upsert({
+        where: { organizationId_userId: { organizationId: org.id, userId: owner.userId } },
+        create: { organizationId: org.id, userId: owner.userId, role: "OWNER" },
+        update: {},
+      });
+      await prisma.organizationVerification.create({
+        data: {
+          organizationId: org.id,
+          status: "VERIFIED",
+          reviewedAt: new Date(),
+          verificationNotes: "Seeded as verified sample organization",
+        },
+      });
+    }
+  }
+
+  // Platform admin
+  const adminPassword = await bcrypt.hash("CHANGE_ME_admin", 12);
+  await prisma.user.create({
+    data: {
+      email: "admin@servepath.local",
+      passwordHash: adminPassword,
+      name: "ServePath Admin",
+      role: "ADMIN",
+    },
+  });
+  console.log("Admin: admin@servepath.local / CHANGE_ME_admin");
+
+  
+  for (const org of organizations) {
+    const owner = await prisma.organization.findUnique({ where: { id: org.id } });
+    if (owner) {
+      await prisma.organizationMember.upsert({
+        where: { organizationId_userId: { organizationId: org.id, userId: owner.userId } },
+        create: { organizationId: org.id, userId: owner.userId, role: "OWNER" },
+        update: {},
+      });
+      await prisma.organizationVerification.create({
+        data: {
+          organizationId: org.id,
+          status: "VERIFIED",
+          reviewedAt: new Date(),
+          verificationNotes: "Seeded as verified sample organization",
+        },
+      });
+    }
   }
 
   // Sample students

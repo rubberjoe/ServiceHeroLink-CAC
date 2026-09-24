@@ -12,14 +12,20 @@ model User {
   email         String    @unique
   passwordHash  String
   name          String
-  role          String    // "STUDENT" | "ORGANIZATION"
+  role          String    // STUDENT | ORGANIZATION | ADMIN
+  status        String    @default("ACTIVE") // ACTIVE | SUSPENDED | DEACTIVATED
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   studentProfile StudentProfile?
-  organization   Organization?
+  organization   Organization?  // legacy 1:1 owner link (also mirrored in OrganizationMember)
+  memberships    OrganizationMember[]
   accounts       Account[]
   sessions       Session[]
+  reportsFiled   Report[]       @relation("Reporter")
+  auditLogs      AuditLog[]
+  adminNotes     AdminNote[]
+  notifications  AdminNotification[]
 }
 
 model Account {
@@ -35,9 +41,7 @@ model Account {
   scope             String?
   id_token          String?
   session_state     String?
-
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@unique([provider, providerAccountId])
 }
 
@@ -58,13 +62,13 @@ model StudentProfile {
   state           String?
   latitude        Float?
   longitude       Float?
-  travelDistance  Int      @default(15) // miles
+  travelDistance  Int      @default(15)
   bio             String?
-  availableDays   String?  // JSON array: ["Monday","Tuesday",...]
-  availableTimes  String?  // JSON: {"Monday":["morning","afternoon"],...}
-  interests       String?  // JSON array of interest names
-  skills          String?  // JSON array of skill names
-  preferredCategories String? // JSON array
+  availableDays   String?
+  availableTimes  String?
+  interests       String?
+  skills          String?
+  preferredCategories String?
   totalHours      Float    @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -77,10 +81,16 @@ model StudentProfile {
 
 model Organization {
   id          String   @id @default(cuid())
-  userId      String   @unique
+  userId      String   @unique // primary owner (legacy + convenience)
+  slug        String   @unique
   name        String
+  tagline     String?
   description String?
+  mission     String?
+  whyVolunteer String?
+  ourImpact   String?
   logoUrl     String?
+  coverUrl    String?
   website     String?
   email       String?
   phone       String?
@@ -90,11 +100,65 @@ model Organization {
   zipCode     String?
   latitude    Float?
   longitude   Float?
+  causes      String?  // JSON array
+  socialLinks String?  // JSON {twitter, facebook, instagram, linkedin}
+  themeColor  String?  @default("#16a34a")
+  galleryUrls String?  // JSON array of image URLs
+  orgType     String?  @default("NONPROFIT") // NONPROFIT | COMMUNITY | GOVERNMENT | SCHOOL | OTHER
+  verificationStatus String @default("PENDING") // PENDING | VERIFIED | REJECTED | SUSPENDED
+  profileViews Int     @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  members       OrganizationMember[]
   opportunities VolunteerOpportunity[]
+  verifications OrganizationVerification[]
+  reports       Report[]
+  adminNotes    AdminNote[]
+
+  @@index([verificationStatus])
+  @@index([name])
+  @@index([slug])
+  @@index([city])
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("OWNER") // OWNER | ADMIN | EDITOR | VIEWER
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model OrganizationVerification {
+  id             String   @id @default(cuid())
+  organizationId String
+  status         String   @default("PENDING") // PENDING | VERIFIED | REJECTED | MORE_INFO | SUSPENDED
+  website        String?
+  taxId          String?
+  officialEmail  String?
+  address        String?
+  missionExplain String?
+  evidenceNotes  String?
+  rejectionReason String?
+  verificationNotes String? // internal admin notes
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  submittedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([organizationId])
 }
 
 model Category {
@@ -102,7 +166,6 @@ model Category {
   name        String   @unique
   description String?
   icon        String?
-
   opportunities OpportunityCategory[]
 }
 
@@ -110,7 +173,6 @@ model Skill {
   id          String   @id @default(cuid())
   name        String   @unique
   description String?
-
   opportunitySkills OpportunitySkill[]
 }
 
@@ -120,6 +182,8 @@ model VolunteerOpportunity {
   title           String
   description     String
   requirements    String?
+  coverImageUrl   String?
+  galleryUrls     String?  // JSON array
   location        String?
   address         String?
   city            String?
@@ -129,16 +193,17 @@ model VolunteerOpportunity {
   longitude       Float?
   startDate       DateTime?
   endDate         DateTime?
-  startTime       String?  // "09:00"
-  endTime         String?  // "12:00"
-  daysOfWeek      String?  // JSON array
+  startTime       String?
+  endTime         String?
+  daysOfWeek      String?
   spotsAvailable  Int      @default(10)
   spotsFilled     Int      @default(0)
   minAge          Int?
   maxAge          Int?
-  status          String   @default("OPEN") // OPEN, CLOSED, FILLED
+  status          String   @default("OPEN") // OPEN | CLOSED | FILLED | DRAFT | ARCHIVED | REMOVED
   isRemote        Boolean  @default(false)
-  applicationQuestions String? // JSON array of questions
+  applicationQuestions String?
+  viewCount       Int      @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -148,15 +213,19 @@ model VolunteerOpportunity {
   applications    Application[]
   savedBy         SavedOpportunity[]
   volunteerHours  VolunteerHour[]
+  reports         Report[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([city])
+  @@index([startDate])
 }
 
 model OpportunityCategory {
   opportunityId String
   categoryId    String
-
   opportunity VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
   category    Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
   @@id([opportunityId, categoryId])
 }
 
@@ -164,10 +233,8 @@ model OpportunitySkill {
   opportunityId String
   skillId       String
   isRequired    Boolean @default(false)
-
   opportunity VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
   skill       Skill                @relation(fields: [skillId], references: [id], onDelete: Cascade)
-
   @@id([opportunityId, skillId])
 }
 
@@ -175,17 +242,15 @@ model Application {
   id              String   @id @default(cuid())
   studentId       String
   opportunityId   String
-  status          String   @default("SUBMITTED") // SUBMITTED, REVIEWING, ACCEPTED, REJECTED, COMPLETED
-  answers         String?  // JSON of question answers
+  status          String   @default("SUBMITTED")
+  answers         String?
   matchScore      Float?
-  matchReasons    String?  // JSON array of reason strings
+  matchReasons    String?
   message         String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-
   student         StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   opportunity     VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-
   @@unique([studentId, opportunityId])
 }
 
@@ -194,10 +259,8 @@ model SavedOpportunity {
   studentId     String
   opportunityId String
   createdAt     DateTime @default(now())
-
   student       StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   opportunity   VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-
   @@unique([studentId, opportunityId])
 }
 
@@ -210,7 +273,72 @@ model VolunteerHour {
   notes         String?
   verified      Boolean  @default(false)
   createdAt     DateTime @default(now())
-
   student       StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   opportunity   VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id             String   @id @default(cuid())
+  reporterId     String
+  organizationId String?
+  opportunityId  String?
+  type           String   // FAKE_ORG | MISLEADING | INAPPROPRIATE | SPAM | INCORRECT | SUSPICIOUS | OTHER
+  description    String
+  status         String   @default("OPEN") // OPEN | UNDER_REVIEW | RESOLVED | DISMISSED
+  assignedTo     String?
+  resolution     String?
+  internalNotes  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  reporter     User                  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  organization Organization?         @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  opportunity  VolunteerOpportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([organizationId])
+  @@index([opportunityId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  targetType String  // ORGANIZATION | OPPORTUNITY | USER | REPORT | VERIFICATION
+  targetId  String?
+  metadata  String?  // JSON
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model AdminNote {
+  id             String   @id @default(cuid())
+  organizationId String
+  authorId       String
+  note           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model AdminNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
 }
