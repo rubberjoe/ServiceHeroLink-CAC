@@ -112,6 +112,8 @@ export async function GET(req: NextRequest) {
         title: opp.title,
         description: opp.description,
         organizationName: opp.organization.name,
+        organizationSlug: (opp.organization as any).slug,
+        verificationStatus: (opp.organization as any).verificationStatus,
         organizationId: opp.organizationId,
         city: opp.city,
         state: opp.state,

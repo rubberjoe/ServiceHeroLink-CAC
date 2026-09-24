@@ -157,6 +157,7 @@ export default async function StudentDashboard() {
                 matchReasons={opp.matchReasons}
                 distance={opp.distance}
                 isRemote={opp.isRemote}
+                verificationStatus={(opp.organization as any).verificationStatus}
               />
             ))}
           </div>

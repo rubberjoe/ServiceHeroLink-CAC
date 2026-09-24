@@ -81,6 +81,7 @@ export async function GET(
       organization: {
         id: opp.organization.id,
         name: opp.organization.name,
+        slug: (opp.organization as any).slug,
         description: opp.organization.description,
         email: opp.organization.email,
         phone: opp.organization.phone,
@@ -115,6 +116,7 @@ export async function GET(
       hasApplied,
       isSaved,
       applicationStatus,
+      verificationStatus: (opp.organization as any).verificationStatus,
     });
   } catch (error) {
     console.error(error);

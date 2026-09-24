@@ -22,6 +22,7 @@ interface Opp {
   matchReasons?: string[];
   distance?: number;
   isRemote?: boolean;
+  verificationStatus?: string;
 }
 
 export default function OpportunitiesPage() {
@@ -168,6 +169,7 @@ export default function OpportunitiesPage() {
                 matchReasons={opp.matchReasons}
                 distance={opp.distance}
                 isRemote={opp.isRemote}
+                verificationStatus={opp.verificationStatus}
               />
             ))}
           </div>

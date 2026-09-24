@@ -14,12 +14,20 @@ export function Navbar() {
 
   const isStudent = session?.user?.role === "STUDENT";
   const isOrg = session?.user?.role === "ORGANIZATION";
+  const isAdmin = session?.user?.role === "ADMIN";
 
-  const links = session
+  const links = isAdmin
+    ? [
+        { href: "/admin", label: "Admin" },
+        { href: "/opportunities", label: "Opportunities" },
+        { href: "/organizations", label: "Organizations" },
+      ]
+    : session
     ? isStudent
       ? [
           { href: "/dashboard", label: "Dashboard" },
           { href: "/opportunities", label: "Find Opportunities" },
+          { href: "/organizations", label: "Organizations" },
           { href: "/applications", label: "My Applications" },
           { href: "/profile", label: "Profile" },
         ]
@@ -30,6 +38,7 @@ export function Navbar() {
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },
+        { href: "/organizations", label: "Organizations" },
         { href: "/about", label: "About" },
         { href: "/login", label: "Log in" },
         { href: "/register", label: "Sign up" },

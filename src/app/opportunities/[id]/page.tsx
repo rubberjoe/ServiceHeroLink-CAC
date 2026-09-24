@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { formatDate, formatTime, cn } from "@/lib/utils";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 interface OppDetail {
   id: string;
@@ -178,8 +179,9 @@ export default function OpportunityDetailPage() {
                 <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
                   {opp.title}
                 </h1>
-                <p className="mt-1 text-lg text-slate-600">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-lg text-slate-600">
                   {opp.organization.name}
+                  <VerifiedBadge status={(opp as any).verificationStatus} />
                 </p>
               </div>
               {opp.matchScore != null && (

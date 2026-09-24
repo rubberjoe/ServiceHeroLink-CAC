@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MapPin, Calendar, Users, Clock } from "lucide-react";
+import { VerifiedBadge } from "./VerifiedBadge";
 import { formatDate, formatTime, cn } from "@/lib/utils";
 
 interface OpportunityCardProps {
@@ -20,6 +21,7 @@ interface OpportunityCardProps {
   matchReasons?: string[];
   distance?: number | null;
   isRemote?: boolean;
+  verificationStatus?: string | null;
 }
 
 export function OpportunityCard({
@@ -38,6 +40,7 @@ export function OpportunityCard({
   matchReasons = [],
   distance,
   isRemote,
+  verificationStatus,
 }: OpportunityCardProps) {
   const spotsLeft = spotsAvailable - spotsFilled;
   const matchClass =
@@ -60,7 +63,10 @@ export function OpportunityCard({
             <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-brand-700">
               {title}
             </h3>
-            <p className="mt-0.5 text-sm text-slate-500">{organizationName}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              {organizationName}
+              <VerifiedBadge status={verificationStatus} />
+            </p>
           </div>
           {matchScore != null && (
             <span className={cn("badge shrink-0 text-sm font-bold", matchClass)}>
