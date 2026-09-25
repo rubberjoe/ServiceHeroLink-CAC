@@ -4,8 +4,8 @@ import { Providers } from "@/components/Providers";
 
 export const metadata: Metadata = {
   title: {
-    default: "ServePath — Find Volunteer Opportunities That Fit You",
-    template: "%s — ServePath",
+    default: "VolunteerMatch — Find Volunteer Opportunities That Fit You",
+    template: "%s — VolunteerMatch",
   },
   description:
     "Connect with volunteer opportunities that match your interests, skills, schedule, and location. Real match scores explained.",

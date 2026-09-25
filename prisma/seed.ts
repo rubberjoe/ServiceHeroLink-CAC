@@ -177,13 +177,13 @@ async function main() {
   const adminPassword = await bcrypt.hash("CHANGE_ME_admin", 12);
   await prisma.user.create({
     data: {
-      email: "admin@servepath.local",
+      email: "admin@volunteermatch.local",
       passwordHash: adminPassword,
-      name: "ServePath Admin",
+      name: "VolunteerMatch Admin",
       role: "ADMIN",
     },
   });
-  console.log("Admin: admin@servepath.local / CHANGE_ME_admin");
+  console.log("Admin: admin@volunteermatch.local / CHANGE_ME_admin");
 
   
   for (const org of organizations) {

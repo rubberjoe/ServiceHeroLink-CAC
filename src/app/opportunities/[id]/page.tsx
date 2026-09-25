@@ -301,7 +301,7 @@ export default function OpportunityDetailPage() {
               )}
               <p className="mt-3 text-sm">
                 <a
-                  href={`mailto:support@servepath.example?subject=Report listing: ${encodeURIComponent(opp.title)}`}
+                  href={`mailto:support@volunteermatch.example?subject=Report listing: ${encodeURIComponent(opp.title)}`}
                   className="text-slate-500 underline hover:text-slate-700"
                 >
                   Report this listing

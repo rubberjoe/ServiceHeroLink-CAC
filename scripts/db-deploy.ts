@@ -1,5 +1,5 @@
 /**
- * Production-safe database deploy for ServePath.
+ * Production-safe database deploy for VolunteerMatch.
  *
  * Handles two cases:
  *
@@ -53,7 +53,7 @@ async function bootstrapAdmin() {
         role: "ADMIN",
         status: "ACTIVE",
         passwordHash,
-        name: existing.name || "ServePath Admin",
+        name: existing.name || "VolunteerMatch Admin",
       },
     });
     console.log(`[db-deploy] Admin user updated: ${email}`);
@@ -62,7 +62,7 @@ async function bootstrapAdmin() {
       data: {
         email,
         passwordHash,
-        name: "ServePath Admin",
+        name: "VolunteerMatch Admin",
         role: "ADMIN",
         status: "ACTIVE",
       },
