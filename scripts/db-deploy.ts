@@ -1,0 +1,93 @@
+/**
+ * Production-safe database deploy for ServePath.
+ *
+ * Handles two cases:
+ *
+ * A) EXISTING production DB (created with prisma db push, has tables, no migration history)
+ *    1. Mark baseline migration as already applied (no SQL re-run)
+ *    2. Backfill unique Organization.slug values
+ *    3. migrate deploy → applies only the slug unique migration
+ *
+ * B) FRESH empty database
+ *    1. migrate deploy → creates full schema (baseline) + unique index
+ *    2. prepare-org-slugs is a no-op (no orgs yet)
+ *
+ * Never resets, truncates, or deletes application data.
+ */
+import { execSync } from "child_process";
+import { PrismaClient } from "@prisma/client";
+
+const BASELINE = "20250924120000_baseline";
+const prisma = new PrismaClient();
+
+function run(cmd: string) {
+  console.log(`[db-deploy] $ ${cmd}`);
+  execSync(cmd, { stdio: "inherit", env: process.env });
+}
+
+async function tableExists(table: string): Promise<boolean> {
+  const rows = await prisma.$queryRawUnsafe<Array<{ exists: boolean }>>(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = $1
+     ) AS exists`,
+    table
+  );
+  return !!rows[0]?.exists;
+}
+
+async function migrationApplied(name: string): Promise<boolean> {
+  const hasTable = await tableExists("_prisma_migrations");
+  if (!hasTable) return false;
+  const rows = await prisma.$queryRawUnsafe<Array<{ c: bigint }>>(
+    `SELECT COUNT(*)::bigint AS c FROM "_prisma_migrations" WHERE "migration_name" = $1`,
+    name
+  );
+  return Number(rows[0]?.c || 0) > 0;
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) {
+    console.error("[db-deploy] DATABASE_URL is required");
+    process.exit(1);
+  }
+
+  const hasOrganization = await tableExists("Organization");
+  console.log(`[db-deploy] Organization table exists: ${hasOrganization}`);
+
+  if (hasOrganization) {
+    // Existing production-style database
+    const baselineDone = await migrationApplied(BASELINE);
+    if (!baselineDone) {
+      console.log(
+        `[db-deploy] Baselining existing database: marking ${BASELINE} as already applied`
+      );
+      // Official Prisma baseline for non-empty DBs without migration history
+      run(`npx prisma migrate resolve --applied ${BASELINE}`);
+    } else {
+      console.log(`[db-deploy] Baseline ${BASELINE} already recorded`);
+    }
+
+    // Ensure unique non-null slugs before unique index migration
+    console.log("[db-deploy] Running prepare-org-slugs...");
+    run(`npx tsx scripts/prepare-org-slugs.ts`);
+  } else {
+    console.log(
+      "[db-deploy] Empty database detected — migrate deploy will create schema from baseline"
+    );
+  }
+
+  console.log("[db-deploy] Running prisma migrate deploy...");
+  run(`npx prisma migrate deploy`);
+
+  console.log("[db-deploy] Database deploy complete");
+}
+
+main()
+  .catch((e) => {
+    console.error("[db-deploy] Failed:", e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
