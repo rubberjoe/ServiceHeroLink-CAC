@@ -28,7 +28,7 @@ export default function HomePage() {
               Find volunteer opportunities that actually fit you
             </h1>
             <p className="mt-6 text-lg text-brand-100 sm:text-xl">
-              ServePath connects students with opportunities based on your
+              VolunteerMatch connects students with opportunities based on your
               interests, skills, schedule, age, and location — with real match
               scores so you know why each one is a good fit.
             </p>
@@ -105,7 +105,7 @@ export default function HomePage() {
               Real match scores, not random numbers
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-600">
-              ServePath scores every opportunity against your profile — interests, skills,
+              VolunteerMatch scores every opportunity against your profile — interests, skills,
               schedule, age, and distance — then explains why it matched.
             </p>
           </div>
@@ -163,7 +163,7 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-slate-50 py-8">
         <div className="mx-auto max-w-7xl px-4 text-center text-sm text-slate-500">
-          <p>© {new Date().getFullYear()} ServePath. Built to connect people with meaningful service.</p>
+          <p>© {new Date().getFullYear()} VolunteerMatch. Built to connect people with meaningful service.</p>
           <p className="mt-2 space-x-3">
             <a href="/about" className="text-brand-600 hover:underline">About</a>
             <a href="/privacy" className="text-brand-600 hover:underline">Privacy</a>

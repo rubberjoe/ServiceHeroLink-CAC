@@ -2,7 +2,7 @@ import { Navbar } from "@/components/Navbar";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — ServePath",
+  title: "Privacy Policy — VolunteerMatch",
 };
 
 export default function PrivacyPage() {
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
 
         <div className="prose mt-8 space-y-6 text-slate-700">
           <p>
-            ServePath helps people find volunteer opportunities that fit their interests,
+            VolunteerMatch helps people find volunteer opportunities that fit their interests,
             skills, schedule, and location. We collect only what we need to make matching work.
           </p>
 
@@ -37,12 +37,12 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold text-slate-900">Location</h2>
           <p>
             We use ZIP codes to estimate distance — never exact street addresses.
-            Other users and organizations never see your full address through ServePath.
+            Other users and organizations never see your full address through VolunteerMatch.
           </p>
 
           <h2 className="text-xl font-semibold text-slate-900">Young volunteers</h2>
           <p>
-            ServePath is intended for users 13 and older. If you are under 18, we ask
+            VolunteerMatch is intended for users 13 and older. If you are under 18, we ask
             that a parent or guardian is aware of your volunteering activity.
           </p>
 

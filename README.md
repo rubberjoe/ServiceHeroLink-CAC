@@ -1,4 +1,4 @@
-# ServePath
+# VolunteerMatch
 
 Connect volunteers with opportunities that match their interests, skills, schedule, age, and location — with real match percentages and explanations.
 

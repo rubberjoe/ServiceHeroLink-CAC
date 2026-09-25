@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AdminShell } from "@/components/admin/AdminShell";
 
 export default function AdminReportsPage() {
   const { data: session, status } = useSession();
@@ -35,12 +36,8 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 p-6 text-slate-100 sm:p-8">
-      <Link href="/admin" className="text-sm text-slate-400">
-        ← Dashboard
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold">Reports</h1>
-      <div className="mt-6 space-y-4">
+    <AdminShell title="Reports">
+      <div className="space-y-4">
         {items.map((r) => (
           <div key={r.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
             <div className="flex flex-wrap justify-between gap-2">
@@ -80,6 +77,6 @@ export default function AdminReportsPage() {
           <p className="text-slate-500">No reports yet.</p>
         )}
       </div>
-    </div>
+    </AdminShell>
   );
 }

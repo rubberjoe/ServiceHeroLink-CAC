@@ -25,7 +25,7 @@ export function VerifiedBadge({
             size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm"
           )}
           onClick={() => setOpen(!open)}
-          aria-label="Verified by ServePath"
+          aria-label="Verified by VolunteerMatch"
         >
           <BadgeCheck className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
           Verified
@@ -35,9 +35,9 @@ export function VerifiedBadge({
             role="tooltip"
             className="absolute left-0 top-full z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-3 text-xs font-normal text-slate-600 shadow-lg"
           >
-            <strong className="text-slate-800">Verified by ServePath</strong>
+            <strong className="text-slate-800">Verified by VolunteerMatch</strong>
             <br />
-            This organization&apos;s profile was reviewed by ServePath moderators.
+            This organization&apos;s profile was reviewed by VolunteerMatch moderators.
             Verification does not guarantee safety or legitimacy of every activity.
             <button
               type="button"
