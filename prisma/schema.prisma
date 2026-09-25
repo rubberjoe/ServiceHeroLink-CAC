@@ -82,7 +82,7 @@ model StudentProfile {
 model Organization {
   id          String   @id @default(cuid())
   userId      String   @unique // primary owner (legacy + convenience)
-  slug        String?   @unique
+  slug        String   @unique
   name        String
   tagline     String?
   description String?
