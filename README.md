@@ -66,3 +66,17 @@ Render build command:
 ```bash
 npm install && npx prisma generate && npm run db:safe-push && npm run build
 ```
+
+
+## Creating an admin (no Shell)
+
+On Render → **Environment**, set:
+
+- `ADMIN_EMAIL` — your email
+- `ADMIN_PASSWORD` — at least 8 characters
+
+Redeploy. The deploy script creates or promotes that user to `ADMIN`.
+
+Then open `/login`, sign in, and go to `/admin`.
+
+After it works, you can delete `ADMIN_PASSWORD` from Environment (optional) so the password is not kept in plain env vars.
