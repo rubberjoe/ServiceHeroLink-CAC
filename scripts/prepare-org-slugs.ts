@@ -1,13 +1,17 @@
 /**
- * Safe production backfill for Organization.slug before prisma db push
- * enforces @unique.
+ * Safe production backfill for Organization.slug.
+ *
+ * Runs BEFORE `prisma migrate deploy`, which applies the unique index.
  *
  * - Does NOT delete or reset data
- * - Does NOT use --accept-data-loss
+ * - Does NOT use --accept-data-loss / --force-reset
  * - Adds nullable slug column if missing (PostgreSQL)
  * - Assigns a deterministic unique slug to every organization
- * - Resolves name collisions with -2, -3, ... suffixes
+ * - Resolves name collisions with -1, -2, ... suffixes
  * - Safe to run repeatedly (idempotent)
+ *
+ * The unique constraint itself is created by:
+ *   prisma/migrations/20250924200000_organization_slug_unique
  */
 import { PrismaClient } from "@prisma/client";
 

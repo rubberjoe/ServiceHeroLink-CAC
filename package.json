@@ -12,7 +12,8 @@
     "db:setup": "prisma db push && tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "db:prepare-slugs": "tsx scripts/prepare-org-slugs.ts",
-    "db:safe-push": "tsx scripts/prepare-org-slugs.ts && prisma db push"
+    "db:safe-push": "tsx scripts/prepare-org-slugs.ts && prisma migrate deploy",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
