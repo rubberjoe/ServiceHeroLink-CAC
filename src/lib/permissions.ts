@@ -89,11 +89,23 @@ export function slugify(name: string): string {
 export async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
   let slug = slugify(base);
   let n = 0;
-  // Cap attempts then fall back to id suffix for guaranteed uniqueness
+  // Cap attempts then fall back to timestamp suffix for guaranteed uniqueness
   while (n < 1000) {
     const candidate = n === 0 ? slug : `${slug}-${n}`;
-    const existing = await prisma.organization.findUnique({ where: { slug: candidate } });
-    if (!existing || existing.id === excludeId) return candidate;
+    try {
+      const existing = await prisma.organization.findUnique({
+        where: { slug: candidate },
+        select: { id: true },
+      });
+      if (!existing || existing.id === excludeId) return candidate;
+    } catch (e) {
+      // If slug column/unique index is mid-migration, still return a candidate
+      console.error(
+        "[uniqueSlug] lookup failed",
+        e instanceof Error ? e.message.slice(0, 200) : "unknown"
+      );
+      return `${candidate}-${Date.now().toString(36)}`;
+    }
     n++;
   }
   return `${slug}-${Date.now().toString(36)}`;

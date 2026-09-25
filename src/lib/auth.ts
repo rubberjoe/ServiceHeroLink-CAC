@@ -3,6 +3,12 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "./prisma";
 import bcrypt from "bcryptjs";
 
+if (!process.env.NEXTAUTH_SECRET) {
+  console.warn(
+    "[auth] NEXTAUTH_SECRET is not set — login sessions will not work in production"
+  );
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
@@ -12,36 +18,50 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+        try {
+          if (!credentials?.email || !credentials?.password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase() },
-          include: {
-            studentProfile: true,
-            organization: true,
-            memberships: { take: 1 },
-          },
-        });
+          const user = await prisma.user.findUnique({
+            where: { email: credentials.email.toLowerCase() },
+            include: {
+              studentProfile: true,
+              organization: true,
+              memberships: { take: 1 },
+            },
+          });
 
-        if (!user) return null;
-        if (user.status === "SUSPENDED" || user.status === "DEACTIVATED") return null;
+          if (!user) return null;
 
-        const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!isValid) return null;
+          // status may be missing on very old rows — treat null/undefined as ACTIVE
+          const status = (user as { status?: string }).status || "ACTIVE";
+          if (status === "SUSPENDED" || status === "DEACTIVATED") return null;
 
-        const orgId =
-          user.organization?.id ||
-          user.memberships[0]?.organizationId ||
-          undefined;
+          const isValid = await bcrypt.compare(
+            credentials.password,
+            user.passwordHash
+          );
+          if (!isValid) return null;
 
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          studentProfileId: user.studentProfile?.id,
-          organizationId: orgId,
-        };
+          const orgId =
+            user.organization?.id ||
+            user.memberships[0]?.organizationId ||
+            undefined;
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            studentProfileId: user.studentProfile?.id,
+            organizationId: orgId,
+          };
+        } catch (error) {
+          console.error(
+            "[auth] authorize failed",
+            error instanceof Error ? error.message.slice(0, 300) : "unknown"
+          );
+          return null;
+        }
       },
     }),
   ],
@@ -49,18 +69,22 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = (user as any).role;
-        token.studentProfileId = (user as any).studentProfileId;
-        token.organizationId = (user as any).organizationId;
+        token.role = (user as { role?: string }).role || "STUDENT";
+        token.studentProfileId = (user as { studentProfileId?: string })
+          .studentProfileId;
+        token.organizationId = (user as { organizationId?: string })
+          .organizationId;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id;
-        (session.user as any).role = token.role;
-        (session.user as any).studentProfileId = token.studentProfileId;
-        (session.user as any).organizationId = token.organizationId;
+        (session.user as { id?: string }).id = token.id as string;
+        (session.user as { role?: string }).role = token.role as string;
+        (session.user as { studentProfileId?: string }).studentProfileId =
+          token.studentProfileId as string | undefined;
+        (session.user as { organizationId?: string }).organizationId =
+          token.organizationId as string | undefined;
       }
       return session;
     },
