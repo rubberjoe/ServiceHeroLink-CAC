@@ -20,6 +20,58 @@ import { PrismaClient } from "@prisma/client";
 const BASELINE = "20250924120000_baseline";
 const prisma = new PrismaClient();
 
+async function bootstrapAdmin() {
+  const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || "";
+
+  if (!email || !password) {
+    console.log(
+      "[db-deploy] ADMIN_EMAIL / ADMIN_PASSWORD not set — skipping admin bootstrap"
+    );
+    return;
+  }
+
+  if (password.length < 8) {
+    console.warn(
+      "[db-deploy] ADMIN_PASSWORD is shorter than 8 characters — skipping admin bootstrap"
+    );
+    return;
+  }
+
+  const bcryptMod = await import("bcryptjs");
+  const hashFn =
+    typeof bcryptMod.hash === "function"
+      ? bcryptMod.hash
+      : (bcryptMod as { default: { hash: typeof bcryptMod.hash } }).default.hash;
+  const passwordHash = await hashFn(password, 12);
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    await prisma.user.update({
+      where: { email },
+      data: {
+        role: "ADMIN",
+        status: "ACTIVE",
+        passwordHash,
+        name: existing.name || "ServePath Admin",
+      },
+    });
+    console.log(`[db-deploy] Admin user updated: ${email}`);
+  } else {
+    await prisma.user.create({
+      data: {
+        email,
+        passwordHash,
+        name: "ServePath Admin",
+        role: "ADMIN",
+        status: "ACTIVE",
+      },
+    });
+    console.log(`[db-deploy] Admin user created: ${email}`);
+  }
+}
+
+
 function run(cmd: string) {
   console.log(`[db-deploy] $ ${cmd}`);
   execSync(cmd, { stdio: "inherit", env: process.env });
@@ -79,6 +131,9 @@ async function main() {
 
   console.log("[db-deploy] Running prisma migrate deploy...");
   run(`npx prisma migrate deploy`);
+
+  // Optional: create/promote admin from env (no Shell required)
+  await bootstrapAdmin();
 
   console.log("[db-deploy] Database deploy complete");
 }
