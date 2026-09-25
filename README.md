@@ -23,9 +23,15 @@ npm run dev
    - `DATABASE_URL` — your Postgres connection string
    - `NEXTAUTH_SECRET` — long random string
    - `NEXTAUTH_URL` — https://your-app.onrender.com
-3. Build: `npm install && npx prisma db push && npm run build`
+3. **Build command (important for existing databases):**
+   ```bash
+   npm install && npx prisma generate && npm run db:safe-push && npm run build
+   ```
+   `db:safe-push` backfills unique `Organization.slug` values for any existing
+   rows *before* Prisma applies the `@unique` constraint. It never resets or
+   deletes data. Do **not** use `--force-reset` or blind `--accept-data-loss`.
 4. Start: `npm run start`
-5. After first deploy, seed once: `npx tsx prisma/seed.ts`
+5. Seed only on empty databases: `npx tsx prisma/seed.ts`
 
 ## Demo accounts (after seed)
 

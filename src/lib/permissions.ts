@@ -89,12 +89,14 @@ export function slugify(name: string): string {
 export async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
   let slug = slugify(base);
   let n = 0;
-  while (true) {
+  // Cap attempts then fall back to id suffix for guaranteed uniqueness
+  while (n < 1000) {
     const candidate = n === 0 ? slug : `${slug}-${n}`;
     const existing = await prisma.organization.findUnique({ where: { slug: candidate } });
     if (!existing || existing.id === excludeId) return candidate;
     n++;
   }
+  return `${slug}-${Date.now().toString(36)}`;
 }
 
 export async function writeAuditLog(params: {
