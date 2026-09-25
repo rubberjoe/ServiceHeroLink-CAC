@@ -23,13 +23,17 @@ npm run dev
    - `DATABASE_URL` — your Postgres connection string
    - `NEXTAUTH_SECRET` — long random string
    - `NEXTAUTH_URL` — https://your-app.onrender.com
-3. **Build command (important for existing databases):**
+3. **Build command (production with existing data):**
    ```bash
    npm install && npx prisma generate && npm run db:safe-push && npm run build
    ```
-   `db:safe-push` backfills unique `Organization.slug` values for any existing
-   rows *before* Prisma applies the `@unique` constraint. It never resets or
-   deletes data. Do **not** use `--force-reset` or blind `--accept-data-loss`.
+   `db:safe-push` runs:
+   1. `scripts/prepare-org-slugs.ts` — backfills unique non-null slugs for existing orgs
+   2. `prisma migrate deploy` — applies the idempotent migration that creates
+      `Organization_slug_key` (UNIQUE) without dropping tables or deleting rows
+
+   Do **not** use `prisma db push --force-reset` or `--accept-data-loss`.
+
 4. Start: `npm run start`
 5. Seed only on empty databases: `npx tsx prisma/seed.ts`
 
