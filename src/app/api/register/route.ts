@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { uniqueSlug, writeAuditLog, sanitizeText } from "@/lib/permissions";
+import { Prisma } from "@prisma/client";
 
 const registerSchema = z.object({
   email: z.string().email().max(200),
@@ -14,32 +15,59 @@ const registerSchema = z.object({
   orgName: z.string().min(2).max(200).optional(),
 });
 
+function logRegisterError(error: unknown) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    console.error("[register] Prisma error", {
+      code: error.code,
+      meta: error.meta,
+      // message can contain table/column names — useful for ops, no secrets
+      message: String(error.message).slice(0, 300),
+    });
+    return;
+  }
+  if (error instanceof z.ZodError) {
+    console.error("[register] Validation error", error.errors[0]?.message);
+    return;
+  }
+  console.error(
+    "[register] Unexpected error",
+    error instanceof Error ? error.message.slice(0, 300) : "unknown"
+  );
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const data = registerSchema.parse(body);
 
-    const existing = await prisma.user.findUnique({
-      where: { email: data.email.toLowerCase() },
-    });
-    if (existing) {
-      return NextResponse.json({ error: "Email already registered" }, { status: 400 });
-    }
-
     // Never allow client to register as ADMIN
-    if ((body as any).role === "ADMIN") {
+    if (data.role !== "STUDENT" && data.role !== "ORGANIZATION") {
       return NextResponse.json({ error: "Invalid role" }, { status: 400 });
     }
 
+    const existing = await prisma.user.findUnique({
+      where: { email: data.email.toLowerCase() },
+      select: { id: true },
+    });
+    if (existing) {
+      return NextResponse.json(
+        { error: "Email already registered" },
+        { status: 400 }
+      );
+    }
+
     const passwordHash = await bcrypt.hash(data.password, 12);
+    const email = data.email.toLowerCase();
+    const name = sanitizeText(data.name, 120);
 
     if (data.role === "STUDENT") {
       const user = await prisma.user.create({
         data: {
-          email: data.email.toLowerCase(),
+          email,
           passwordHash,
-          name: sanitizeText(data.name, 120),
+          name,
           role: "STUDENT",
+          status: "ACTIVE",
           studentProfile: {
             create: {
               age: data.age || 18,
@@ -53,72 +81,119 @@ export async function POST(req: NextRequest) {
             },
           },
         },
+        select: { id: true, email: true, name: true, role: true },
       });
-      return NextResponse.json({ id: user.id, email: user.email, name: user.name, role: user.role });
+      return NextResponse.json(user);
     }
 
     // Organization registration — starts PENDING
+    if (!data.orgName && !data.name) {
+      return NextResponse.json(
+        { error: "Organization name is required" },
+        { status: 400 }
+      );
+    }
     const orgName = sanitizeText(data.orgName || data.name, 200);
     const slug = await uniqueSlug(orgName);
 
-    const user = await prisma.user.create({
-      data: {
-        email: data.email.toLowerCase(),
-        passwordHash,
-        name: sanitizeText(data.name, 120),
-        role: "ORGANIZATION",
-        organization: {
-          create: {
-            name: orgName,
-            slug,
-            email: data.email.toLowerCase(),
-            zipCode: data.zipCode || "",
-            verificationStatus: "PENDING",
+    const result = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          name,
+          role: "ORGANIZATION",
+          status: "ACTIVE",
+          organization: {
+            create: {
+              name: orgName,
+              slug,
+              email,
+              zipCode: data.zipCode || "",
+              verificationStatus: "PENDING",
+            },
           },
         },
-      },
-      include: { organization: true },
-    });
+        include: { organization: true },
+      });
 
-    const org = user.organization!;
+      const org = user.organization!;
 
-    await prisma.organizationMember.create({
-      data: {
+      await tx.organizationMember.create({
+        data: {
+          organizationId: org.id,
+          userId: user.id,
+          role: "OWNER",
+        },
+      });
+
+      await tx.organizationVerification.create({
+        data: {
+          organizationId: org.id,
+          status: "PENDING",
+          officialEmail: email,
+        },
+      });
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
         organizationId: org.id,
-        userId: user.id,
-        role: "OWNER",
-      },
+        verificationStatus: "PENDING" as const,
+      };
     });
 
-    await prisma.organizationVerification.create({
-      data: {
-        organizationId: org.id,
-        status: "PENDING",
-        officialEmail: data.email.toLowerCase(),
-      },
-    });
-
-    await writeAuditLog({
-      actorId: user.id,
-      action: "ORGANIZATION_REGISTERED",
-      targetType: "ORGANIZATION",
-      targetId: org.id,
-      metadata: { name: orgName, slug },
-    });
-
-    return NextResponse.json({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      organizationId: org.id,
-      verificationStatus: "PENDING",
-    });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors[0].message }, { status: 400 });
+    // Non-fatal audit (must not block registration)
+    try {
+      await writeAuditLog({
+        actorId: result.id,
+        action: "ORGANIZATION_REGISTERED",
+        targetType: "ORGANIZATION",
+        targetId: result.organizationId,
+        metadata: { name: orgName, slug },
+      });
+    } catch (e) {
+      console.error(
+        "[register] audit log skipped",
+        e instanceof Error ? e.message.slice(0, 200) : "unknown"
+      );
     }
-    console.error("Register error:", error);
-    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
+
+    return NextResponse.json(result);
+  } catch (error) {
+    logRegisterError(error);
+
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: error.errors[0]?.message || "Invalid input" },
+        { status: 400 }
+      );
+    }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        return NextResponse.json(
+          { error: "Email already registered" },
+          { status: 400 }
+        );
+      }
+      // Schema drift / missing column or table
+      if (error.code === "P2021" || error.code === "P2022") {
+        return NextResponse.json(
+          {
+            error:
+              "Service temporarily unavailable. Please try again shortly.",
+          },
+          { status: 503 }
+        );
+      }
+    }
+
+    return NextResponse.json(
+      { error: "Registration failed" },
+      { status: 500 }
+    );
   }
 }
