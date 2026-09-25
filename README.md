@@ -50,3 +50,19 @@ npm run dev
 
 Weights: Interests/Categories 25%, Skills 20%, Distance 20%, Age 15%, Days 12%, Times 8%.
 Distance uses ZIP centroids + Haversine. Unknown ZIPs never invent a location.
+
+## Database migrations (production)
+
+Production databases that were originally created with `prisma db push` are **baselined**
+on first deploy via `scripts/db-deploy.ts`:
+
+1. Detects existing `Organization` table
+2. Marks `20250924120000_baseline` as already applied (does not re-create tables)
+3. Runs `prepare-org-slugs.ts` to ensure unique non-null slugs
+4. Runs `prisma migrate deploy` to apply only pending migrations (slug unique index)
+
+Render build command:
+
+```bash
+npm install && npx prisma generate && npm run db:safe-push && npm run build
+```
