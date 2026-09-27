@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { getAppUrl } from "@/lib/app-url";
+
+const appUrl = getAppUrl();
 
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: {
     default: "VolunteerMatch — Find Volunteer Opportunities That Fit You",
     template: "%s — VolunteerMatch",

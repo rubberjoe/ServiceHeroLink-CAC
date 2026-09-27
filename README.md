@@ -19,10 +19,15 @@ npm run dev
 ## Render deployment
 
 1. Use PostgreSQL (`provider = "postgresql"` is already set in schema).
-2. Env vars:
-   - `DATABASE_URL` — your Postgres connection string
-   - `NEXTAUTH_SECRET` — long random string
-   - `NEXTAUTH_URL` — https://your-app.onrender.com
+2. Env vars (set for **Build** and **Runtime** on Render):
+   - `DATABASE_URL` — Postgres connection string
+   - `NEXTAUTH_SECRET` — long random string (≥32 chars)
+   - `NEXTAUTH_URL` — **canonical public URL** users use (custom domain preferred), e.g. `https://www.example.com` — **not** a hard-coded old service name
+   - `NEXT_PUBLIC_APP_URL` — same canonical URL (embedded at **build** time; change requires redeploy)
+
+   After changing URL env vars you **must** trigger a new deploy. Runtime-only changes do not update `NEXT_PUBLIC_*` values baked into the client bundle.
+
+   Check config (safe): `GET /api/health` returns whether vars are set and the resolved hostname only.
 3. **Build command (production with existing data):**
    ```bash
    npm install && npx prisma generate && npm run db:safe-push && npm run build
