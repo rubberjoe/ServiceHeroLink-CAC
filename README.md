@@ -4,6 +4,25 @@ Connect volunteers with opportunities that match their interests, skills, schedu
 
 **Not affiliated with VolunteerMatch.org.**
 
+
+## Canonical production URL
+
+**Production hostname (required):** `https://volunteermatch-mbnl.onrender.com`
+
+Product name remains **VolunteerMatch**. The `-mbnl` segment is required in the Render hostname.
+
+Set these on Render (**Build** and **Runtime**), then **redeploy**:
+
+```text
+NEXTAUTH_URL=https://volunteermatch-mbnl.onrender.com
+NEXT_PUBLIC_APP_URL=https://volunteermatch-mbnl.onrender.com
+APP_URL=https://volunteermatch-mbnl.onrender.com
+NEXTAUTH_SECRET=<long random string>
+DATABASE_URL=<your postgres url>
+```
+
+Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
+
 ## Quick start (local)
 
 ```bash
