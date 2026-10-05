@@ -77,6 +77,7 @@ model StudentProfile {
   applications    Application[]
   savedOpportunities SavedOpportunity[]
   volunteerHours  VolunteerHour[]
+  shiftAssignments ShiftAssignment[]
 }
 
 model Organization {
@@ -214,6 +215,7 @@ model VolunteerOpportunity {
   savedBy         SavedOpportunity[]
   volunteerHours  VolunteerHour[]
   reports         Report[]
+  shifts          Shift[]
 
   @@index([organizationId])
   @@index([status])
@@ -341,4 +343,67 @@ model AdminNotification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, read])
+}
+
+
+// ─── Scheduling / shifts (additive) ─────────────────────────────────────────
+// Shift belongs to an opportunity. ShiftRole is a named role within a shift.
+// ShiftAssignment links a StudentProfile to a role on a shift.
+
+model Shift {
+  id             String   @id @default(cuid())
+  opportunityId  String
+  title          String
+  date           DateTime // calendar date of the shift (time portion ignored)
+  startTime      String   // "HH:mm" 24h
+  endTime        String   // "HH:mm" 24h
+  description    String?
+  capacity       Int?     // optional overall shift capacity
+  status         String   @default("OPEN") // OPEN | CANCELLED | COMPLETED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  opportunity    VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  roles          ShiftRole[]
+  assignments    ShiftAssignment[]
+
+  @@index([opportunityId])
+  @@index([date])
+  @@index([status])
+}
+
+model ShiftRole {
+  id          String   @id @default(cuid())
+  shiftId     String
+  name        String
+  description String?
+  capacity    Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shift       Shift             @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  assignments ShiftAssignment[]
+
+  @@index([shiftId])
+}
+
+model ShiftAssignment {
+  id          String   @id @default(cuid())
+  shiftId     String
+  roleId      String
+  studentId   String   // StudentProfile.id
+  status      String   @default("ASSIGNED") // ASSIGNED | CONFIRMED | COMPLETED | CANCELLED
+  notes       String?
+  assignedAt  DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shift       Shift          @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  role        ShiftRole      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, roleId, studentId])
+  @@index([shiftId])
+  @@index([roleId])
+  @@index([studentId])
+  @@index([status])
 }

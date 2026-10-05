@@ -1608,6 +1608,101 @@ async function seedOrganizations() {
   return { orgsCreated, orgsSkipped, oppsCreated, oppsSkipped };
 }
 
+
+async function seedDemoShifts() {
+  // Idempotent: create sample shifts for first few seed orgs that have OPEN opps
+  const seedOrgs = await prisma.organization.findMany({
+    where: {
+      user: { email: { endsWith: "@volunteermatch-demo.local" } },
+    },
+    include: {
+      opportunities: { where: { status: "OPEN" }, take: 1 },
+    },
+    take: 5,
+  });
+
+  const students = await prisma.studentProfile.findMany({
+    where: { user: { email: { endsWith: "@volunteermatch-demo.local" } } },
+    take: 10,
+  });
+
+  let shiftsCreated = 0;
+  let assignsCreated = 0;
+
+  for (const org of seedOrgs) {
+    const opp = org.opportunities[0];
+    if (!opp) continue;
+
+    const existing = await prisma.shift.findFirst({
+      where: { opportunityId: opp.id, title: "Morning Volunteer Shift" },
+    });
+    if (existing) continue;
+
+    const nextSat = new Date();
+    nextSat.setUTCDate(nextSat.getUTCDate() + ((6 - nextSat.getUTCDay() + 7) % 7 || 7));
+    nextSat.setUTCHours(0, 0, 0, 0);
+
+    const shift = await prisma.shift.create({
+      data: {
+        opportunityId: opp.id,
+        title: "Morning Volunteer Shift",
+        date: nextSat,
+        startTime: "09:00",
+        endTime: "11:00",
+        description: "[DEMO SEED] Sample morning shift",
+        capacity: 8,
+        status: "OPEN",
+        roles: {
+          create: [
+            { name: "Food Sorting", description: "Sort and stock donations", capacity: 4 },
+            { name: "Check-In", description: "Greet volunteers and guests", capacity: 1 },
+            { name: "Donation Intake", description: "Receive incoming donations", capacity: 2 },
+          ],
+        },
+      },
+      include: { roles: true },
+    });
+    shiftsCreated++;
+
+    // Accept applications + assign first few students
+    for (let i = 0; i < Math.min(3, students.length); i++) {
+      const st = students[i];
+      await prisma.application.upsert({
+        where: {
+          studentId_opportunityId: {
+            studentId: st.id,
+            opportunityId: opp.id,
+          },
+        },
+        create: {
+          studentId: st.id,
+          opportunityId: opp.id,
+          status: "ACCEPTED",
+          message: "[DEMO SEED] auto-accepted for shift demo",
+        },
+        update: { status: "ACCEPTED" },
+      });
+
+      const role = shift.roles[i % shift.roles.length];
+      try {
+        await prisma.shiftAssignment.create({
+          data: {
+            shiftId: shift.id,
+            roleId: role.id,
+            studentId: st.id,
+            status: i === 0 ? "CONFIRMED" : "ASSIGNED",
+          },
+        });
+        assignsCreated++;
+      } catch {
+        // unique violation — already assigned
+      }
+    }
+  }
+
+  console.log(`  Demo shifts created: ${shiftsCreated}, assignments: ${assignsCreated}`);
+}
+
 async function main() {
   console.log("====================================================");
   console.log("VolunteerMatch DuPage DEMO SEED (safe / additive)");
@@ -1623,6 +1718,9 @@ async function main() {
   console.log("\n[3] Organizations + opportunities");
   const { orgsCreated, orgsSkipped, oppsCreated, oppsSkipped } =
     await seedOrganizations();
+
+  console.log("\n[4] Demo shifts & assignments");
+  await seedDemoShifts();
 
   console.log("\n====================================================");
   console.log("SEED COMPLETE");

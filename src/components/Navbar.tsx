@@ -29,12 +29,14 @@ export function Navbar() {
           { href: "/opportunities", label: "Find Opportunities" },
           { href: "/organizations", label: "Organizations" },
           { href: "/applications", label: "My Applications" },
+          { href: "/my-shifts", label: "My Shifts" },
           { href: "/profile", label: "Profile" },
         ]
       : [
           { href: "/org-dashboard", label: "Dashboard" },
           { href: "/org-dashboard/opportunities", label: "Opportunities" },
           { href: "/org-dashboard/applications", label: "Applications" },
+          { href: "/org-dashboard/schedule", label: "Schedule" },
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },

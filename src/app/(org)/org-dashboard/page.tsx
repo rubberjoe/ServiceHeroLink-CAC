@@ -51,10 +51,15 @@ export default async function OrgDashboard() {
             </h1>
             <p className="mt-1 text-slate-600">Organization dashboard</p>
           </div>
-          <Link href="/org-dashboard/opportunities/new" className="btn-primary">
-            <Plus className="mr-2 h-4 w-4" />
-            New Opportunity
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/org-dashboard/schedule" className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              Schedule
+            </Link>
+            <Link href="/org-dashboard/opportunities/new" className="btn-primary">
+              <Plus className="mr-2 h-4 w-4" />
+              New Opportunity
+            </Link>
+          </div>
         </div>
 
         <div className="mb-10 grid gap-4 sm:grid-cols-3">
