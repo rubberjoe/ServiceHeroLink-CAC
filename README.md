@@ -4,6 +4,25 @@ Connect volunteers with opportunities that match their interests, skills, schedu
 
 **Not affiliated with VolunteerMatch.org.**
 
+
+## Canonical production URL
+
+**Production hostname (required):** `https://volunteermatch-mbnl.onrender.com`
+
+Product name remains **VolunteerMatch**. The `-mbnl` segment is required in the Render hostname.
+
+Set these on Render (**Build** and **Runtime**), then **redeploy**:
+
+```text
+NEXTAUTH_URL=https://volunteermatch-mbnl.onrender.com
+NEXT_PUBLIC_APP_URL=https://volunteermatch-mbnl.onrender.com
+APP_URL=https://volunteermatch-mbnl.onrender.com
+NEXTAUTH_SECRET=<long random string>
+DATABASE_URL=<your postgres url>
+```
+
+Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
+
 ## Quick start (local)
 
 ```bash
@@ -85,3 +104,21 @@ Redeploy. The deploy script creates or promotes that user to `ADMIN`.
 Then open `/login`, sign in, and go to `/admin`.
 
 After it works, you can delete `ADMIN_PASSWORD` from Environment (optional) so the password is not kept in plain env vars.
+
+## Demo seed data (DuPage County)
+
+Safe, **additive** seed — does **not** delete production users/orgs/opportunities.
+
+```bash
+npm run db:seed:demo
+# or
+npx tsx prisma/seed-dupage-demo.ts
+# or
+npx prisma db seed
+```
+
+- **Students:** `*.student.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_student`
+- **Orgs:** `seed+{slug}@volunteermatch-demo.local` / `{normalizedorgname}123`
+- **Admin (if created):** `admin.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_admin`
+- Marker: descriptions contain `[DEMO SEED]`; causes may include `DEMO_SEED`
+

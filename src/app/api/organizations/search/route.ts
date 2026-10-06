@@ -8,7 +8,11 @@ export async function GET(req: NextRequest) {
   const city = searchParams.get("city") || "";
   const cause = searchParams.get("cause") || "";
   const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
-  const take = 12;
+  // Default 48 so a full DuPage demo seed fits on one page; still capped
+  const take = Math.min(
+    100,
+    Math.max(1, parseInt(searchParams.get("take") || "48"))
+  );
 
   const where: Record<string, unknown> = {
     verificationStatus: { not: "SUSPENDED" },
@@ -46,7 +50,7 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      orderBy: [{ verificationStatus: "asc" }, { name: "asc" }],
+      orderBy: [{ name: "asc" }],
       skip: (page - 1) * take,
       take,
     }),
@@ -61,6 +65,7 @@ export async function GET(req: NextRequest) {
     })),
     total,
     page,
-    pages: Math.ceil(total / take),
+    pages: Math.ceil(total / take) || 1,
+    take,
   });
 }
