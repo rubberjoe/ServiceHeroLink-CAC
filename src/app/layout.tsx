@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { SiteBackground } from "@/components/SiteBackground";
+import { MonthlySummary } from "@/components/MonthlySummary";
 import { getAppUrl } from "@/lib/app-url";
 
 const appUrl = getAppUrl();
@@ -28,7 +29,13 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen antialiased">
         <SiteBackground />
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <MonthlySummary />
+        </Providers>
+        <footer className="py-6 text-center text-xs text-slate-500 print:hidden">
+          <a href="/privacy" className="underline">Privacy</a> · Not affiliated with VolunteerMatch.org
+        </footer>
       </body>
     </html>
   );
