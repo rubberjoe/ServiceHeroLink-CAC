@@ -1,57 +1,42 @@
-import { Navbar } from "@/components/Navbar";
 import type { Metadata } from "next";
+import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy — VolunteerMatch",
-};
+export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-bold text-slate-900">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-slate-500">Last updated: September 2026</p>
+    <main className="mx-auto max-w-2xl px-4 py-10 text-slate-700">
+      <h1 className="text-3xl font-bold text-slate-900">Privacy</h1>
+      <p className="mt-3">VolunteerMatch is built for students, so we keep what we collect to what matching needs.</p>
 
-        <div className="prose mt-8 space-y-6 text-slate-700">
-          <p>
-            VolunteerMatch helps people find volunteer opportunities that fit their interests,
-            skills, schedule, and location. We collect only what we need to make matching work.
-          </p>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">What we store</h2>
+      <p className="mt-1">
+        Your name, email, and password (stored as a one-way hash, never in plain text). For students: age, ZIP code and city, interests,
+        skills, availability, and travel distance. Also your applications, shifts, and verified volunteer hours.
+      </p>
 
-          <h2 className="text-xl font-semibold text-slate-900">What we collect</h2>
-          <ul className="list-disc space-y-2 pl-5">
-            <li>Account info: name, email, and password (stored hashed)</li>
-            <li>Profile: age, ZIP code (not street address), interests, skills, available days</li>
-            <li>Applications and volunteer hour records you submit</li>
-            <li>Organization details if you create an organization account</li>
-          </ul>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">How it is used</h2>
+      <p className="mt-1">
+        To calculate match scores and to let organizations manage the applications and shifts you sign up for. We do not sell your data
+        and we do not show ads.
+      </p>
 
-          <h2 className="text-xl font-semibold text-slate-900">How we use it</h2>
-          <p>
-            We use your profile to calculate match scores and show relevant opportunities.
-            Organizations see limited profile information only when you apply.
-            We do not sell your data.
-          </p>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Who can see it</h2>
+      <p className="mt-1">
+        Organizations you apply to may see your application and the profile details tied to it. Site administrators can see accounts
+        in order to run the service.
+      </p>
 
-          <h2 className="text-xl font-semibold text-slate-900">Location</h2>
-          <p>
-            We use ZIP codes to estimate distance — never exact street addresses.
-            Other users and organizations never see your full address through VolunteerMatch.
-          </p>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Demo data</h2>
+      <p className="mt-1">
+        Some people and organizations on this site are fictional demo data, and some organizations are listed from public information
+        and marked <em>verification pending</em> until they are checked.
+      </p>
 
-          <h2 className="text-xl font-semibold text-slate-900">Young volunteers</h2>
-          <p>
-            VolunteerMatch is intended for users 13 and older. If you are under 18, we ask
-            that a parent or guardian is aware of your volunteering activity.
-          </p>
+      <h2 className="mt-6 text-lg font-semibold text-slate-900">Questions or removing your data</h2>
+      <p className="mt-1">Contact the site administrator to ask for your account and data to be deleted.</p>
 
-          <h2 className="text-xl font-semibold text-slate-900">Contact</h2>
-          <p>
-            Questions about privacy? Email the site operator listed on the About page.
-          </p>
-        </div>
-      </main>
-    </div>
+      <p className="mt-8"><Link href="/" className="font-medium text-brand-700 underline">← Back home</Link></p>
+    </main>
   );
 }
