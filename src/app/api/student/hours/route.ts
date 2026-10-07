@@ -40,9 +40,9 @@ export async function GET() {
 
   const totalHours = Math.round(items.reduce((n, i) => n + i.hours, 0) * 100) / 100;
   const orgCount = new Set(items.map((i) => i.organization)).size;
-  const weeks = new Set(items.map((i) => Math.floor(new Date(i.date).getTime() / 604800000)));
+  const weeks = new Set<number>(items.map((i) => Math.floor(new Date(i.date).getTime() / 604800000)));
   let streakWeeks = 0;
-  for (let w = Math.max(0, ...weeks); weeks.has(w); w--) streakWeeks++;
+  for (let w = Math.max(0, ...Array.from(weeks)); weeks.has(w); w--) streakWeeks++;
   const badges = [
     { name: "First Shift", earned: items.length >= 1 },
     { name: "2 Hours", earned: totalHours >= 2 },

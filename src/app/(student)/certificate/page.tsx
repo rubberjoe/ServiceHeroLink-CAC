@@ -7,7 +7,7 @@ export default function Certificate() {
   const { data } = useSession();
   const [d, setD] = useState<{ items: { organization: string }[]; totalHours: number } | null>(null);
   useEffect(() => { fetch("/api/student/hours").then((r) => r.json()).then(setD); }, []);
-  const orgs = [...new Set((d?.items || []).map((i) => i.organization))];
+  const orgs = Array.from(new Set((d?.items || []).map((i) => i.organization)));
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <button className="btn-secondary mb-4 print:hidden" onClick={() => window.print()}>Print / Save as PDF</button>

@@ -47,7 +47,7 @@ export async function GET() {
     shiftsCompleted: completed.length,
     applications,
     accepted,
-    opportunities: [...byOpp.values()]
+    opportunities: Array.from(byOpp.values())
       .map((r) => ({ title: r.title, hours: round(r.hours), shifts: r.shifts, volunteers: r.students.size }))
       .sort((a, b) => b.hours - a.hours),
   });
