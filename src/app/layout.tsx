@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { SiteBackground } from "@/components/SiteBackground";
 import { getAppUrl } from "@/lib/app-url";
 
 const appUrl = getAppUrl();
@@ -26,6 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
+        <SiteBackground />
         <Providers>{children}</Providers>
       </body>
     </html>

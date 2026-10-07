@@ -272,7 +272,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Navbar />
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
         <Suspense fallback={<div>Loading...</div>}>
