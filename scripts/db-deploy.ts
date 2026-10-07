@@ -135,6 +135,23 @@ async function main() {
   // Optional: create/promote admin from env (no Shell required)
   await bootstrapAdmin();
 
+  // Add the DuPage County organizations + opportunities (additive, skips names that
+  // already exist, never deletes). Set SKIP_DUPAGE_IMPORT=true to turn this off.
+  // A failure here is logged but never fails the deploy.
+  if (process.env.SKIP_DUPAGE_IMPORT === "true") {
+    console.log("[db-deploy] SKIP_DUPAGE_IMPORT=true — skipping DuPage organization import");
+  } else {
+    try {
+      const { importDupageOrgs } = await import("../src/lib/import-dupage-orgs");
+      const r = await importDupageOrgs();
+      console.log(
+        `[db-deploy] DuPage import: ${r.orgsCreated} organizations added (${r.oppsCreated} opportunities), ${r.orgsSkipped} already existed`
+      );
+    } catch (e) {
+      console.warn("[db-deploy] DuPage import failed (deploy continues):", e);
+    }
+  }
+
   console.log("[db-deploy] Database deploy complete");
 }
 

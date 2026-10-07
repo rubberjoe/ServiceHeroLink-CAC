@@ -35,6 +35,19 @@ function OrgAdminInner() {
     if (session?.user?.role === "ADMIN") load();
   }, [session, filter]);
 
+  async function importDupage() {
+    if (!confirm("Add the DuPage County organizations? Existing data is not changed or deleted.")) return;
+    setMsg("Importing… this can take up to a minute.");
+    const res = await fetch("/api/admin/import-dupage-orgs", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg(data.error || "Import failed");
+      return;
+    }
+    setMsg(`Imported ${data.orgsCreated} organizations (${data.oppsCreated} opportunities); ${data.orgsSkipped} already existed.`);
+    load();
+  }
+
   async function act(organizationId: string, action: string) {
     let reason = "";
     if (action === "REJECT" || action === "SUSPEND") {
@@ -59,7 +72,13 @@ function OrgAdminInner() {
   return (
     <AdminShell title="Organizations">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div />
+        <button
+          type="button"
+          onClick={importDupage}
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500"
+        >
+          Import DuPage organizations
+        </button>
         <div className="flex gap-2">
           <input
             className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm"

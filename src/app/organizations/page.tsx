@@ -120,8 +120,8 @@ export default function OrganizationsPage() {
                     </p>
                   )}
                   <p className="mt-auto pt-3 text-xs font-medium text-brand-700">
-                    {o.activeOpportunities} open opportunity
-                    {o.activeOpportunities === 1 ? "" : "ies"}
+                    {o.activeOpportunities} open{" "}
+                    {o.activeOpportunities === 1 ? "opportunity" : "opportunities"}
                   </p>
                 </Link>
               ))}
