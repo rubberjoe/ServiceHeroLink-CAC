@@ -24,7 +24,7 @@ export default function OrgProfilePage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <p className="py-20 text-center text-slate-500">{error}</p>
       </div>
@@ -33,7 +33,7 @@ export default function OrgProfilePage() {
 
   if (!org) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <p className="py-20 text-center text-slate-500">Loading...</p>
       </div>
@@ -41,7 +41,7 @@ export default function OrgProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Navbar />
       {org.coverUrl && (
         <div className="h-40 w-full bg-slate-200 sm:h-56">

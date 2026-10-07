@@ -133,7 +133,7 @@ export default function OpportunityDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <div className="py-20 text-center text-slate-500">Loading...</div>
       </div>
@@ -142,7 +142,7 @@ export default function OpportunityDetailPage() {
 
   if (!opp) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen">
         <Navbar />
         <div className="py-20 text-center text-slate-500">
           Opportunity not found.
@@ -162,7 +162,7 @@ export default function OpportunityDetailPage() {
       : "match-low";
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <Link
