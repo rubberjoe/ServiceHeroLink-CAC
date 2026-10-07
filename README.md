@@ -69,6 +69,9 @@ npm run dev
 | Volunteer | jordan@student.edu | CHANGE_ME_student |
 | Volunteer | sam@student.edu | CHANGE_ME_student |
 | Organization | contact@techbridge.org | CHANGE_ME_org |
+| Volunteer (demo) | maya@student.edu, priya@student.edu, diego@student.edu, aisha@student.edu, tyler@student.edu, sofia@student.edu, ethan@student.edu, hannah@student.edu, marcus@student.edu, lena@student.edu, omar@student.edu, chloe@student.edu | CHANGE_ME_student |
+
+The 12 demo volunteers are created from **Admin → Organizations → Add demo students** (or by setting `SEED_DEMO_STUDENTS=true` on deploy). Each is registered for the opportunities that best match their profile. They share a known password — remove them before real use.
 
 ## Matching algorithm
 
@@ -118,7 +121,7 @@ npx prisma db seed
 ```
 
 - **Students:** `*.student.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_student`
-- **Orgs:** `seed+{slug}@volunteermatch-demo.local` / `{normalizedorgname}123`
+- **Orgs:** `seed+{slug}@volunteermatch-demo.local` — random passwords; these are unclaimed listings (status *pending*, not verified) built from public information
 - **Admin (if created):** `admin.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_admin`
 - Marker: descriptions contain `[DEMO SEED]`; causes may include `DEMO_SEED`
 

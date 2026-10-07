@@ -30,6 +30,7 @@ export function Navbar() {
           { href: "/organizations", label: "Organizations" },
           { href: "/applications", label: "My Applications" },
           { href: "/my-shifts", label: "My Shifts" },
+          { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },
           { href: "/profile", label: "Profile" },
         ]
@@ -38,6 +39,8 @@ export function Navbar() {
           { href: "/org-dashboard/opportunities", label: "Opportunities" },
           { href: "/org-dashboard/applications", label: "Applications" },
           { href: "/org-dashboard/schedule", label: "Schedule" },
+          { href: "/org-dashboard/checkin", label: "Check-in" },
+          { href: "/org-dashboard/impact", label: "Impact" },
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },

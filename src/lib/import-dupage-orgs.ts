@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import orgsData from "../../prisma/data/dupage-orgs.json";
 
@@ -99,7 +100,8 @@ export async function importDupageOrgs() {
 
     const slug = await uniqueSlug(org.name);
     const email = `seed+${slug}@${DEMO_DOMAIN}`;
-    const password = org.name.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]/g, "") + "123";
+    // Random, never-shown password: these are unclaimed public listings, not real logins.
+    const password = randomBytes(24).toString("hex");
     const description = withMarker(org.description);
 
     const user = await prisma.user.create({
@@ -126,7 +128,7 @@ export async function importDupageOrgs() {
             longitude: org.longitude ?? null,
             causes: JSON.stringify([...org.causes, "DEMO_SEED"]),
             orgType: org.orgType || "NONPROFIT",
-            verificationStatus: "VERIFIED",
+            verificationStatus: "PENDING", // listed from public information; not yet verified
           },
         },
       },
@@ -140,13 +142,13 @@ export async function importDupageOrgs() {
     await prisma.organizationVerification.create({
       data: {
         organizationId,
-        status: "VERIFIED",
+        status: "PENDING",
         website: org.website || null,
         officialEmail: email,
         address: org.address || null,
         missionExplain: org.mission || description,
         evidenceNotes: `${DEMO_MARKER} Imported from DuPage organization list: ${org.sourceNote}`,
-        verificationNotes: `${DEMO_MARKER} Auto-verified for demo dataset`,
+        verificationNotes: `${DEMO_MARKER} Listed from public information; not yet verified by the organization or an admin`,
         reviewedAt: new Date(),
       },
     });
