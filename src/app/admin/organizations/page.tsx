@@ -48,6 +48,14 @@ function OrgAdminInner() {
     load();
   }
 
+  async function seedStudents() {
+    if (!confirm("Add demo students (name@student.edu, password CHANGE_ME_student) and register them for matching opportunities?")) return;
+    setMsg("Creating demo students…");
+    const res = await fetch("/api/admin/seed-demo-students", { method: "POST" });
+    const data = await res.json();
+    setMsg(res.ok ? `Created ${data.created} students (${data.skipped} existed); ${data.registrations} registrations added.` : data.error || "Failed");
+  }
+
   async function act(organizationId: string, action: string) {
     let reason = "";
     if (action === "REJECT" || action === "SUSPEND") {
@@ -78,6 +86,13 @@ function OrgAdminInner() {
           className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500"
         >
           Import DuPage organizations
+        </button>
+        <button
+          type="button"
+          onClick={seedStudents}
+          className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+        >
+          Add demo students
         </button>
         <div className="flex gap-2">
           <input

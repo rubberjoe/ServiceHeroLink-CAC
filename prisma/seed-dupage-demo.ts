@@ -13,7 +13,7 @@
  *   - Orgs/opps descriptions include marker: [DEMO SEED]
  *
  * Demo student password (all students): CHANGE_ME_seed_student
- * Demo org password: {normalizedOrgName}123  (see normalizeOrgPassword)
+ * Demo org accounts get random passwords (unclaimed listings); reset via an admin if needed.
  *
  * Run explicitly (never on every deploy):
  *   npx tsx prisma/seed-dupage-demo.ts
@@ -24,6 +24,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import orgsData from "./data/dupage-orgs.json";
 
 const prisma = new PrismaClient();
@@ -278,7 +279,7 @@ async function seedOrganizations() {
       slug = await uniqueSlug(org.name);
       // Ensure slug unique email if slug adjusted
       const finalEmail = seedOrgEmail(slug);
-      const passwordHash = await bcrypt.hash(normalizeOrgPassword(org.name), 12);
+      const passwordHash = await bcrypt.hash(randomBytes(24).toString("hex"), 12); // random: unclaimed listing
 
       const user = await prisma.user.create({
         data: {
@@ -304,7 +305,7 @@ async function seedOrganizations() {
               longitude: org.longitude ?? null,
               causes: JSON.stringify([...org.causes, "DEMO_SEED"]),
               orgType: org.orgType || "NONPROFIT",
-              verificationStatus: "VERIFIED",
+              verificationStatus: "PENDING",
             },
           },
         },
@@ -331,19 +332,19 @@ async function seedOrganizations() {
       await prisma.organizationVerification.create({
         data: {
           organizationId,
-          status: "VERIFIED",
+          status: "PENDING",
           website: org.website || null,
           officialEmail: finalEmail,
           address: org.address || null,
           missionExplain: org.mission || org.description,
           evidenceNotes: `${DEMO_MARKER} Seeded from public sources: ${org.sourceNote}`,
-          verificationNotes: `${DEMO_MARKER} Auto-verified for demo dataset`,
+          verificationNotes: `${DEMO_MARKER} Listed from public information; not yet verified`,
           reviewedAt: new Date(),
         },
       });
 
       orgsCreated++;
-      console.log(`  Org created: ${org.name} → ${finalEmail} / ${normalizeOrgPassword(org.name)}`);
+      console.log(`  Org created: ${org.name} → ${finalEmail} (random password; unclaimed listing)`);
     }
 
     // Opportunities — idempotent by title + organizationId

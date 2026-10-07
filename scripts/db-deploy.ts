@@ -152,6 +152,17 @@ async function main() {
     }
   }
 
+  // Opt-in: demo students (name@student.edu / CHANGE_ME_student). Set SEED_DEMO_STUDENTS=true to run.
+  if (process.env.SEED_DEMO_STUDENTS === "true") {
+    try {
+      const { seedDemoStudents } = await import("../src/lib/seed-demo-students");
+      const r = await seedDemoStudents();
+      console.log(`[db-deploy] Demo students: ${r.created} created, ${r.skipped} existed, ${r.registrations} registrations added`);
+    } catch (e) {
+      console.warn("[db-deploy] Demo student seeding failed (deploy continues):", e);
+    }
+  }
+
   console.log("[db-deploy] Database deploy complete");
 }
 

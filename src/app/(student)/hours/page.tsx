@@ -10,6 +10,8 @@ export default function HoursPage() {
   const [items, setItems] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [badges, setBadges] = useState<{ name: string; earned: boolean }[]>([]);
+  const [streak, setStreak] = useState(0);
 
   useEffect(() => {
     fetch("/api/student/hours")
@@ -17,6 +19,8 @@ export default function HoursPage() {
       .then((d) => {
         setItems(d.items || []);
         setTotal(d.totalHours || 0);
+        setBadges(d.badges || []);
+        setStreak(d.streakWeeks || 0);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -40,6 +44,19 @@ export default function HoursPage() {
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-sm text-slate-500">Total verified hours</p>
           <p className="text-4xl font-bold text-brand-700">{total}</p>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+          {badges.map((b) => (
+            <span key={b.name} className={`rounded-full px-3 py-1 text-sm font-medium ${b.earned ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-400"}`}>
+              {b.earned ? "🏅" : "🔒"} {b.name}
+            </span>
+          ))}
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800">🔥 {streak}-week streak</span>
+        </div>
+        <div className="mt-3 flex gap-4 text-sm print:hidden">
+          <a className="font-medium text-brand-700 underline" href="/certificate">Service certificate</a>
+          <a className="font-medium text-brand-700 underline" href="/api/student/calendar">Add upcoming shifts to my calendar (.ics)</a>
         </div>
 
         <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
