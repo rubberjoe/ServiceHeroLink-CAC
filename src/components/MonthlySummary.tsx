@@ -21,7 +21,7 @@ export function MonthlySummary() {
   const last = (items || []).filter((i) => sameMonth(new Date(i.date), prev));
   const sum = (xs: Item[]) => Math.round(xs.reduce((n, i) => n + i.hours, 0) * 100) / 100;
   const hours = sum(mine);
-  const orgs = [...new Set(mine.map((i) => i.organization))];
+  const orgs = Array.from(new Set(mine.map((i) => i.organization)));
 
   function toggle() {
     setOpen((o) => !o);
