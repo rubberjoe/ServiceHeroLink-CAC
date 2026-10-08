@@ -34,7 +34,7 @@ export function MonthlySummary() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 print:hidden">
+    <div className="fixed bottom-20 right-4 z-50 md:bottom-4 print:hidden">
       {open && (
         <div role="dialog" aria-label="This month" className="mb-2 w-72 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-lg">
           <p className="font-semibold text-slate-900">
