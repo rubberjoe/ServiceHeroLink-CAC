@@ -55,7 +55,7 @@ export function OpportunityCard({
   return (
     <Link
       href={`/opportunities/${id}`}
-      className="card group flex flex-col overflow-hidden transition hover:shadow-md hover:border-brand-200"
+      className="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-brand-200"
     >
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
@@ -69,8 +69,15 @@ export function OpportunityCard({
             </p>
           </div>
           {matchScore != null && (
-            <span className={cn("badge shrink-0 text-sm font-bold", matchClass)}>
-              {matchScore}% Match
+            <span className="relative inline-flex h-14 w-14 shrink-0 items-center justify-center" title={`${matchScore}% match`}>
+              <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" className="stroke-slate-200" />
+                <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${Math.min(100, Math.max(0, matchScore)) * 0.974} 100`}
+                  className={matchScore >= 80 ? "stroke-brand-600" : matchScore >= 60 ? "stroke-amber-500" : "stroke-slate-400"} />
+              </svg>
+              <span className="absolute text-xs font-bold text-slate-800">{Math.round(matchScore)}%</span>
+              <span className="sr-only">match</span>
             </span>
           )}
         </div>

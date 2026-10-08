@@ -3,6 +3,7 @@ import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { SiteBackground } from "@/components/SiteBackground";
 import { MonthlySummary } from "@/components/MonthlySummary";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { getAppUrl } from "@/lib/app-url";
 
 const appUrl = getAppUrl();
@@ -32,8 +33,9 @@ export default function RootLayout({
         <Providers>
           {children}
           <MonthlySummary />
+          <MobileTabBar />
         </Providers>
-        <footer className="py-6 text-center text-xs text-slate-500 print:hidden">
+        <footer className="py-6 pb-24 text-center text-xs text-slate-500 md:pb-6 print:hidden">
           <a href="/privacy" className="underline">Privacy</a> · Not affiliated with VolunteerMatch.org
         </footer>
       </body>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
+import { HeroStats } from "@/components/HeroStats";
+
+export const dynamic = "force-dynamic";
 import {
   HeartHandshake,
   Search,
@@ -23,6 +26,31 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-br from-brand-600/55 via-brand-700/60 to-brand-900/70" />
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PHBhdGggZD0iTTM2IDM0djItaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6bTAtNHYyaDJ2LTJoLTJ6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-40" />
         <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8">
+        <div className="fade-up absolute right-8 top-1/2 hidden w-[380px] -translate-y-1/2 xl:block" aria-hidden="true">
+          <div className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-black/5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Example match</p>
+            <div className="mt-2 flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">Saturday Pantry Sorting</p>
+                <p className="text-sm text-slate-500">Example Food Pantry · 4.2 mi away</p>
+              </div>
+              <span className="relative inline-flex h-14 w-14 items-center justify-center">
+                <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
+                  <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" className="stroke-slate-200" />
+                  <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="89.6 100" className="stroke-brand-600" />
+                </svg>
+                <span className="absolute text-xs font-bold">92%</span>
+              </span>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
+              <li>✓ Matches your interest in food assistance</li>
+              <li>✓ Free on Saturday mornings</li>
+              <li>✓ Within your travel distance</li>
+              <li>✓ You meet the age requirement</li>
+            </ul>
+          </div>
+        </div>
+
           <div className="max-w-3xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm backdrop-blur">
               <Sparkles className="h-4 w-4" />
@@ -53,6 +81,9 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+            <div className="relative mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+        <HeroStats />
+      </div>
       </section>
 
       {/* Features */}
