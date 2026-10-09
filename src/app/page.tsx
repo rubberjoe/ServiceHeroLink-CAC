@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { HeroStats } from "@/components/HeroStats";
+import { ImpactMap } from "@/components/ImpactMap";
 
 export const dynamic = "force-dynamic";
 import {
@@ -12,6 +13,9 @@ import {
   MapPin,
   ArrowRight,
   Sparkles,
+  Hand,
+  Wand2,
+  QrCode,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -84,6 +88,33 @@ export default function HomePage() {
             <div className="relative mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
         <HeroStats />
       </div>
+      </section>
+
+      <ImpactMap />
+
+      {/* What makes it different */}
+      <section className="bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <p className="text-center text-sm font-semibold uppercase tracking-widest text-brand-600">New ways to volunteer</p>
+          <h2 className="mt-2 text-center text-3xl font-bold text-slate-900">Built for how students actually decide</h2>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: Wand2, title: "Describe yourself, done", desc: "Type one sentence about what you like and when you're free. AI fills in your profile.", href: "/quickstart" },
+              { icon: Hand, title: "Swipe to match", desc: "Swipe right on opportunities you like. Each card shows a chart of why it fits you.", href: "/discover" },
+              { icon: Users, title: "Squad match", desc: "Add friends and see opportunities that fit everyone's schedule, age and interests.", href: "/squad" },
+              { icon: QrCode, title: "Certificates you can prove", desc: "Make a certificate of your verified hours. Its QR code lets a school check it in seconds.", href: "/certificate" },
+            ].map((f) => (
+              <Link key={f.title} href={f.href} className="group rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-6 transition duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-white shadow-md shadow-brand-600/30 transition group-hover:scale-110">
+                  <f.icon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="text-lg font-semibold text-slate-900">{f.title}</h3>
+                <p className="mt-2 text-sm text-slate-600">{f.desc}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">Try it <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span>
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Features */}

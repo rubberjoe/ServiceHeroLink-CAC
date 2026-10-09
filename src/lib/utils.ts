@@ -90,3 +90,10 @@ export const DAYS_OF_WEEK = [
 ];
 
 export const TIME_SLOTS = ["morning", "afternoon", "evening"];
+
+/**
+ * National value of one volunteer hour, from Independent Sector and the Do Good Institute
+ * (2026 release, based on 2025 data): https://independentsector.org/research/value-of-volunteer-time/
+ * Update this each April when the new figure comes out.
+ */
+export const VOLUNTEER_HOUR_VALUE = 36.14;
