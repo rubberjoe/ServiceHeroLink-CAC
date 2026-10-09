@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Search, Map, CalendarDays, Clock, User, LayoutDashboard, Users, QrCode, BarChart3 } from "lucide-react";
+import { useT } from "@/lib/i18n";
+import { Sparkles, Search, Map, CalendarDays, Clock, User, LayoutDashboard, Users, QrCode, BarChart3 } from "lucide-react";
 
 const STUDENT = [
+  { href: "/discover", label: "Discover", Icon: Sparkles },
   { href: "/opportunities", label: "Find", Icon: Search },
   { href: "/map", label: "Map", Icon: Map },
   { href: "/my-shifts", label: "Shifts", Icon: CalendarDays },
@@ -22,6 +24,7 @@ const ORG = [
 /** Phone-style bottom navigation for signed-in students and organizations. */
 export function MobileTabBar() {
   const { data } = useSession();
+  const { t } = useT();
   const path = usePathname();
   const tabs = data?.user?.studentProfileId ? STUDENT : data?.user?.organizationId ? ORG : null;
   if (!tabs) return null;
@@ -34,7 +37,7 @@ export function MobileTabBar() {
             <li key={href}>
               <Link href={href} className={`flex flex-col items-center gap-0.5 px-3 py-2 text-[11px] font-medium ${on ? "text-brand-700" : "text-slate-500"}`} aria-current={on ? "page" : undefined}>
                 <Icon className="h-5 w-5" aria-hidden="true" />
-                {label}
+                {t("tab_" + label)}
               </Link>
             </li>
           );

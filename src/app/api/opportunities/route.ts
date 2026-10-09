@@ -67,12 +67,14 @@ export async function GET(req: NextRequest) {
     let results = activeOpps.map((opp) => {
       let matchScore: number | null = null;
       let matchReasons: string[] = [];
+      let matchBreakdown: { label: string; earned: number; weight: number }[] = [];
       let distance: number | null = null;
 
       if (studentProfile) {
         const match = calculateMatch(studentProfile, opp);
         matchScore = match.score;
         matchReasons = match.reasons;
+        matchBreakdown = match.breakdown ?? [];
 
         if (!opp.isRemote && studentProfile.zipCode && opp.zipCode) {
           const sCoords =
@@ -135,6 +137,7 @@ export async function GET(req: NextRequest) {
         })),
         matchScore,
         matchReasons,
+        matchBreakdown,
         distance,
         createdAt: opp.createdAt,
       };

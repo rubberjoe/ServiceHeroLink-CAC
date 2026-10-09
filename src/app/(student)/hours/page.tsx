@@ -17,7 +17,6 @@ const LEVELS = [
   { min: 25, name: "Champion" },
   { min: 50, name: "Community Hero" },
 ];
-const GOAL = 40;
 
 function useCountUp(target: number) {
   const [v, setV] = useState(0);
@@ -44,6 +43,21 @@ export default function HoursPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [celebrate, setCelebrate] = useState<string[]>([]);
   const shown = useCountUp(total);
+  const [goal, setGoal] = useState(40);
+  const [due, setDue] = useState("");
+
+  useEffect(() => {
+    try {
+      const g = JSON.parse(localStorage.getItem("vm_goal") || "null");
+      if (g?.goal) setGoal(g.goal);
+      if (g?.due) setDue(g.due);
+    } catch {}
+  }, []);
+  function saveGoal(g: number, d: string) {
+    setGoal(g);
+    setDue(d);
+    try { localStorage.setItem("vm_goal", JSON.stringify({ goal: g, due: d })); } catch {}
+  }
 
   useEffect(() => {
     fetch("/api/student/hours")
@@ -77,7 +91,18 @@ export default function HoursPage() {
 
   const level = [...LEVELS].reverse().find((l) => total >= l.min) || LEVELS[0];
   const next = LEVELS.find((l) => l.min > total);
-  const pct = Math.min(100, (total / GOAL) * 100);
+  const pct = Math.min(100, (total / goal) * 100);
+  const remaining = Math.max(0, Math.round((goal - total) * 100) / 100);
+  let pace = remaining === 0 ? "You've hit your goal. Nice work! 🎉" : `${remaining} hours to go.`;
+  if (due && remaining > 0) {
+    const days = Math.ceil((new Date(`${due}T23:59:59`).getTime() - Date.now()) / 86400000);
+    if (days <= 0) pace += " That date has passed. Pick a new one and keep going.";
+    else {
+      const weeks = Math.max(1, Math.ceil(days / 7));
+      const per = Math.round((remaining / weeks) * 10) / 10;
+      pace += ` ${weeks} week${weeks === 1 ? "" : "s"} left: about ${per} hour${per === 1 ? "" : "s"} a week gets you there.`;
+    }
+  }
 
   async function share() {
     const text = `I've volunteered ${total} verified hours with VolunteerMatch!`;
@@ -120,7 +145,7 @@ export default function HoursPage() {
             <div>
               <p className="text-sm text-slate-500">Total verified hours</p>
               <p className="text-5xl font-bold text-brand-700">{shown}</p>
-              <p className="text-xs text-slate-500">of a {GOAL}-hour goal</p>
+              <p className="text-xs text-slate-500">of a {goal}-hour goal</p>
             </div>
             <div className="ml-auto text-right">
               <p className="text-sm text-slate-500">Level</p>
@@ -130,7 +155,21 @@ export default function HoursPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-5 print:hidden">
+          <h2 className="font-semibold text-slate-900">Your volunteer requirement</h2>
+          <p className="text-sm text-slate-500">Need hours for school, a scholarship, or an honor society? Set it once and we&apos;ll show your pace.</p>
+          <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+            <label>Hours needed
+              <input type="number" min={1} max={1000} className="input mt-1 block w-28" value={goal} onChange={(e) => saveGoal(Math.max(1, Number(e.target.value) || 1), due)} />
+            </label>
+            <label>Due by
+              <input type="date" className="input mt-1 block" value={due} onChange={(e) => saveGoal(goal, e.target.value)} />
+            </label>
+          </div>
+          <p className="mt-3 text-slate-700">{pace}</p>
+        </section>
+
+        <div className="stagger mt-4 flex flex-wrap gap-2 print:hidden">
           {badges.map((b) => (
             <span key={b.name} className={`rounded-full px-3 py-1 text-sm font-medium ${b.earned ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-400"}`}>
               {b.earned ? "🏅" : "🔒"} {b.name}
