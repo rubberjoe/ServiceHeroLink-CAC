@@ -3,20 +3,34 @@
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { HeartHandshake, Menu, X, LogOut, User, LayoutDashboard } from "lucide-react";
-import { useState } from "react";
+import { HeartHandshake, Menu, X, LogOut, User, LayoutDashboard, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  // Close the "More" menu on navigation, outside click, or Escape
+  useEffect(() => setMoreOpen(false), [pathname]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onClick = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMoreOpen(false); };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onKey); };
+  }, [moreOpen]);
 
   const isStudent = session?.user?.role === "STUDENT";
   const isOrg = session?.user?.role === "ORGANIZATION";
   const isAdmin = session?.user?.role === "ADMIN";
 
-  const links = isAdmin
+  // `more: true` links live in the desktop "More" menu; phones show every link in the hamburger menu.
+  const links: { href: string; label: string; more?: boolean }[] = isAdmin
     ? [
         { href: "/admin", label: "Admin" },
         { href: "/opportunities", label: "Opportunities" },
@@ -25,28 +39,29 @@ export function Navbar() {
     : session
     ? isStudent
       ? [
-          { href: "/dashboard", label: "Dashboard" },
-          { href: "/opportunities", label: "Find Opportunities" },
-          { href: "/organizations", label: "Organizations" },
-          { href: "/applications", label: "My Applications" },
-          { href: "/my-shifts", label: "My Shifts" },
           { href: "/discover", label: "Discover" },
+          { href: "/opportunities", label: "Find Opportunities" },
           { href: "/squad", label: "Squad" },
-          { href: "/quickstart", label: "Quick start" },
           { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },
-          { href: "/profile", label: "Profile" },
+          { href: "/dashboard", label: "Dashboard", more: true },
+          { href: "/applications", label: "My Applications", more: true },
+          { href: "/my-shifts", label: "My Shifts", more: true },
+          { href: "/organizations", label: "Organizations", more: true },
+          { href: "/quickstart", label: "Quick start", more: true },
+          { href: "/certificate", label: "Certificates", more: true },
+          { href: "/profile", label: "Profile", more: true },
         ]
       : [
           { href: "/org-dashboard", label: "Dashboard" },
           { href: "/org-dashboard/opportunities", label: "Opportunities" },
           { href: "/org-dashboard/applications", label: "Applications" },
           { href: "/org-dashboard/schedule", label: "Schedule" },
-          { href: "/org-dashboard/checkin", label: "Check-in" },
           { href: "/org-dashboard/impact", label: "Impact" },
-          { href: "/org-dashboard/applicants", label: "Applicants" },
-          { href: "/org-dashboard/repeat-shifts", label: "Repeat shifts" },
-          { href: "/org-dashboard/dayof", label: "Day-of" },
+          { href: "/org-dashboard/checkin", label: "Check-in", more: true },
+          { href: "/org-dashboard/applicants", label: "Applicants", more: true },
+          { href: "/org-dashboard/repeat-shifts", label: "Repeat shifts", more: true },
+          { href: "/org-dashboard/dayof", label: "Day-of", more: true },
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },
@@ -56,6 +71,10 @@ export function Navbar() {
         { href: "/register", label: "Sign up" },
       ];
 
+  // Exact match for dashboard roots so "/org-dashboard" isn't active on every org page
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/org-dashboard" && href !== "/admin" && pathname.startsWith(href + "/"));
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -63,19 +82,19 @@ export function Navbar() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white">
             <HeartHandshake className="h-5 w-5" aria-hidden="true" />
           </div>
-          <span className="text-lg font-bold text-slate-900">
+          <span className="whitespace-nowrap text-lg font-bold text-slate-900">
             Volunteer<span className="text-brand-600">Match</span>
           </span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          {links.map((link) => (
+          {links.filter((l) => !l.more).map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={cn(
-                "rounded-lg px-3 py-2 text-sm font-medium transition",
-                pathname === link.href || pathname.startsWith(link.href + "/")
+                "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition",
+                isActive(link.href)
                   ? "bg-brand-50 text-brand-700"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
               )}
@@ -83,6 +102,41 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
+          {links.some((l) => l.more) && (
+            <div ref={moreRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((o) => !o)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className={cn(
+                  "flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition",
+                  links.some((l) => l.more && isActive(l.href))
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                )}
+              >
+                More <ChevronDown className={cn("h-4 w-4 transition", moreOpen && "rotate-180")} aria-hidden="true" />
+              </button>
+              {moreOpen && (
+                <div role="menu" className="absolute right-0 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                  {links.filter((l) => l.more).map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      role="menuitem"
+                      className={cn(
+                        "block rounded-lg px-3 py-2 text-sm font-medium",
+                        isActive(link.href) ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50"
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {session && (
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
