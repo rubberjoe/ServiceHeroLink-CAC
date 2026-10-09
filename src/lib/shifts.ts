@@ -49,3 +49,9 @@ export function formatTimeRange(start: string, end: string): string {
   };
   return `${fmt(start)} – ${fmt(end)}`;
 }
+
+/** Length of a shift in hours, rounded to 2 decimals. 0 if the end is not after the start. */
+export function shiftHours(start: string, end: string): number {
+  const mins = timeToMinutes(end) - timeToMinutes(start);
+  return mins > 0 ? Math.round((mins / 60) * 100) / 100 : 0;
+}

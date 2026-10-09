@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { formatDate, formatTime, cn } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { MatchRadar } from "@/components/MatchRadar";
 
 interface OppDetail {
   id: string;
@@ -48,6 +49,7 @@ interface OppDetail {
   skills: { name: string; required: boolean }[];
   matchScore?: number;
   matchReasons?: string[];
+  matchBreakdown?: { label: string; earned: number; weight: number }[];
   distance?: number;
   hasApplied?: boolean;
   isSaved?: boolean;
@@ -189,8 +191,17 @@ export default function OpportunityDetailPage() {
                   <span className={cn("badge text-base font-bold", matchClass)}>
                     {opp.matchScore}% Match
                   </span>
+                </div>
+              )}
+            </div>
+
+            {opp.matchScore != null && (
+              <div className="mt-6 flex flex-col items-center gap-6 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center">
+                {opp.matchBreakdown && <MatchRadar breakdown={opp.matchBreakdown} />}
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Why you scored {opp.matchScore}%</p>
                   {opp.matchReasons && opp.matchReasons.length > 0 && (
-                    <ul className="mt-2 space-y-1 text-left text-sm text-slate-600">
+                    <ul className="mt-2 space-y-1 text-sm text-slate-700">
                       {opp.matchReasons.map((r, i) => (
                         <li key={i} className="flex gap-1.5">
                           <span className="text-brand-500">✓</span> {r}
@@ -198,9 +209,12 @@ export default function OpportunityDetailPage() {
                       ))}
                     </ul>
                   )}
+                  <p className="mt-3 text-xs text-slate-500">
+                    Each point on the chart is one part of your profile. The further it reaches, the better that part fits.
+                  </p>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className="mt-6 flex flex-wrap gap-4 text-sm text-slate-600">
               <span className="flex items-center gap-1.5">

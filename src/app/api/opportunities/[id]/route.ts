@@ -25,6 +25,7 @@ export async function GET(
 
     let matchScore: number | null = null;
     let matchReasons: string[] = [];
+    let matchBreakdown: { label: string; earned: number; weight: number }[] = [];
     let distance: number | null = null;
     let hasApplied = false;
     let isSaved = false;
@@ -38,6 +39,7 @@ export async function GET(
         const match = calculateMatch(profile, opp);
         matchScore = match.score;
         matchReasons = match.reasons;
+        matchBreakdown = match.breakdown ?? [];
 
         if (!opp.isRemote && profile.zipCode && opp.zipCode) {
           const s = getCoordsFromZip(profile.zipCode);
@@ -112,6 +114,7 @@ export async function GET(
       })),
       matchScore,
       matchReasons,
+      matchBreakdown,
       distance,
       hasApplied,
       isSaved,

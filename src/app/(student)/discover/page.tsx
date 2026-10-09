@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Navbar } from "@/components/Navbar";
 import { Confetti } from "@/components/Confetti";
+import { MatchRadar } from "@/components/MatchRadar";
 import { useT } from "@/lib/i18n";
 
 type Opp = {
@@ -137,22 +138,9 @@ export default function Discover() {
                 </ul>
               )}
               {cur.matchBreakdown && cur.matchBreakdown.some((b) => b.weight > 0) && (
-                <div className="mt-4" aria-label="How this match was built">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t("why_fits")}</p>
-                  <div className="mt-1.5 space-y-1.5">
-                    {cur.matchBreakdown.filter((b) => b.weight > 0).map((b) => {
-                      const pct = Math.round((b.earned / b.weight) * 100);
-                      return (
-                        <div key={b.label} className="flex items-center gap-2 text-xs text-slate-600">
-                          <span className="w-20 shrink-0">{t("f_" + b.label)}</span>
-                          <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                            <span className={`block h-full rounded-full transition-all duration-700 ${pct >= 70 ? "bg-brand-500" : pct >= 40 ? "bg-amber-400" : "bg-slate-300"}`} style={{ width: `${Math.max(4, pct)}%` }} />
-                          </span>
-                          <span className="w-9 text-right tabular-nums">{pct}%</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                <div className="mt-3 flex flex-col items-center" aria-label="How this match was built">
+                  <p className="self-start text-xs font-semibold uppercase tracking-wide text-slate-400">{t("why_fits")}</p>
+                  <MatchRadar breakdown={cur.matchBreakdown} size={210} />
                 </div>
               )}
               {cur.description && <p className="mt-3 line-clamp-3 text-sm text-slate-600">{cur.description}</p>}

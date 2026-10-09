@@ -5,6 +5,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 type Lang = "en" | "es";
 
 const en = {
+  ai_title: "Or just tell us about yourself", ai_ph: "e.g. I'm 16, I love animals and the outdoors, I'm free Saturday mornings and can bike about 5 miles from 60187.",
+  ai_go: "Fill it in for me", ai_busy: "Reading…", ai_also: "We also picked up:", ai_age: "Age {n}", ai_zip: "ZIP {z}", ai_check: "Check the choices below, change anything, then save.",
   hello_m: "Good morning", hello_a: "Good afternoon", hello_e: "Good evening",
   discover_sub: "Here are a few things picked for you. No forms, just tap.",
   count: "{n} of {total}", not_for_me: "Not for me", save: "Save", im_in: "I'm in!",
@@ -28,6 +30,8 @@ const en = {
 };
 
 const es: Record<keyof typeof en, string> = {
+  ai_title: "O simplemente cuéntanos sobre ti", ai_ph: "p. ej. Tengo 16 años, me encantan los animales y la naturaleza, estoy libre los sábados por la mañana y puedo ir en bici unas 5 millas desde 60187.",
+  ai_go: "Rellénalo por mí", ai_busy: "Leyendo…", ai_also: "También entendimos:", ai_age: "{n} años", ai_zip: "Código postal {z}", ai_check: "Revisa las opciones de abajo, cambia lo que quieras y guarda.",
   hello_m: "Buenos días", hello_a: "Buenas tardes", hello_e: "Buenas noches",
   discover_sub: "Estas son algunas opciones elegidas para ti. Sin formularios, solo toca.",
   count: "{n} de {total}", not_for_me: "No es para mí", save: "Guardar", im_in: "¡Me apunto!",

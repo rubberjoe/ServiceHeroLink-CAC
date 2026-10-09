@@ -178,7 +178,7 @@ export default function HoursPage() {
           <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800">🔥 {streak}-week streak</span>
         </div>
         <div className="mt-3 flex gap-4 text-sm print:hidden">
-          <Link className="font-medium text-brand-700 underline" href="/certificate">Service certificate</Link>
+          <Link className="font-medium text-brand-700 underline" href="/certificate">Make a certificate</Link>
           <a className="font-medium text-brand-700 underline" href="/api/student/calendar">Add upcoming shifts to my calendar (.ics)</a>
         </div>
 

@@ -31,6 +31,7 @@ export function Navbar() {
           { href: "/applications", label: "My Applications" },
           { href: "/my-shifts", label: "My Shifts" },
           { href: "/discover", label: "Discover" },
+          { href: "/squad", label: "Squad" },
           { href: "/quickstart", label: "Quick start" },
           { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },
