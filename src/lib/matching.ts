@@ -3,6 +3,8 @@ import { StudentProfile, VolunteerOpportunity, Skill, Category } from "@prisma/c
 export interface MatchResult {
   score: number;
   reasons: string[];
+  /** How well each factor matched (earned out of weight). Used for the visual breakdown. */
+  breakdown?: { label: string; earned: number; weight: number }[];
 }
 
 interface OpportunityWithRelations extends VolunteerOpportunity {
@@ -99,6 +101,14 @@ export function calculateMatch(
   const reasons: string[] = [];
   let totalWeight = 0;
   let earnedScore = 0;
+  const breakdown: { label: string; earned: number; weight: number }[] = [];
+  let lastE = 0;
+  let lastW = 0;
+  const snap = (label: string) => {
+    breakdown.push({ label, earned: earnedScore - lastE, weight: totalWeight - lastW });
+    lastE = earnedScore;
+    lastW = totalWeight;
+  };
 
   // 1. Interests / Categories (weight: 25)
   const studentInterests = parseJsonArray(student.interests).map((i) =>
@@ -138,6 +148,7 @@ export function calculateMatch(
     earnedScore += interestWeight * 0.3; // partial if no categories
   }
 
+  snap("Interests");
   // 2. Skills (weight: 20)
   const studentSkills = parseJsonArray(student.skills).map((s) =>
     s.toLowerCase()
@@ -199,6 +210,7 @@ export function calculateMatch(
     earnedScore += skillWeight * 0.5;
   }
 
+  snap("Skills");
   // 3. Age requirement (weight: 15)
   const ageWeight = 15;
   totalWeight += ageWeight;
@@ -218,6 +230,7 @@ export function calculateMatch(
     earnedScore += ageWeight * 0.4; // unknown age = partial
   }
 
+  snap("Age");
   // 4. Distance / Travel range (weight: 20)
   const distanceWeight = 20;
   totalWeight += distanceWeight;
@@ -262,6 +275,7 @@ export function calculateMatch(
     }
   }
 
+  snap("Distance");
   // 5. Available days (weight: 12)
   const dayWeight = 12;
   totalWeight += dayWeight;
@@ -287,6 +301,7 @@ export function calculateMatch(
     earnedScore += dayWeight * 0.2;
   }
 
+  snap("Days");
   // 6. Available times (weight: 8)
   const timeWeight = 8;
   totalWeight += timeWeight;
@@ -308,6 +323,7 @@ export function calculateMatch(
   }
 
   // Normalize to 0-100
+  snap("Times");
   const rawScore = totalWeight > 0 ? (earnedScore / totalWeight) * 100 : 50;
   const score = Math.round(Math.min(99, Math.max(15, rawScore)));
 
@@ -316,7 +332,7 @@ export function calculateMatch(
     reasons.push("General match based on your profile");
   }
 
-  return { score, reasons: reasons.slice(0, 5) };
+  return { score, reasons: reasons.slice(0, 5), breakdown };
 }
 
 export function sortByMatch(

@@ -4,6 +4,8 @@ import { Providers } from "@/components/Providers";
 import { SiteBackground } from "@/components/SiteBackground";
 import { MonthlySummary } from "@/components/MonthlySummary";
 import { MobileTabBar } from "@/components/MobileTabBar";
+import { LangProvider } from "@/lib/i18n";
+import { AccessibilityMenu } from "@/components/AccessibilityMenu";
 import { getAppUrl } from "@/lib/app-url";
 
 const appUrl = getAppUrl();
@@ -31,12 +33,15 @@ export default function RootLayout({
       <body className="min-h-screen antialiased">
         <SiteBackground />
         <Providers>
+          <LangProvider>
           {children}
           <MonthlySummary />
           <MobileTabBar />
+          <AccessibilityMenu />
+          </LangProvider>
         </Providers>
         <footer className="py-6 pb-24 text-center text-xs text-slate-500 md:pb-6 print:hidden">
-          <a href="/privacy" className="underline">Privacy</a> · Not affiliated with VolunteerMatch.org
+          <a href="/help" className="underline">Help</a> · <a href="/privacy" className="underline">Privacy</a> · Not affiliated with VolunteerMatch.org
         </footer>
       </body>
     </html>

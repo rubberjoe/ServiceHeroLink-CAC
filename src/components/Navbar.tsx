@@ -30,6 +30,7 @@ export function Navbar() {
           { href: "/organizations", label: "Organizations" },
           { href: "/applications", label: "My Applications" },
           { href: "/my-shifts", label: "My Shifts" },
+          { href: "/discover", label: "Discover" },
           { href: "/quickstart", label: "Quick start" },
           { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },

@@ -57,3 +57,23 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 @keyframes confetti-fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 0.9; } }
+
+/* Accessibility options (toggled from the "Aa" button) */
+html.a11y-large { font-size: 118%; }
+html.a11y-contrast [data-site-bg] { display: none; }
+html.a11y-contrast body { background: #fff; }
+html.a11y-contrast .text-slate-400, html.a11y-contrast .text-slate-500, html.a11y-contrast .text-slate-600 { color: #1e293b !important; }
+html.a11y-contrast .border-slate-200, html.a11y-contrast .border-slate-300 { border-color: #475569 !important; }
+html.a11y-contrast a { text-decoration: underline; }
+html.a11y-motion *, html.a11y-motion ::before, html.a11y-motion ::after { animation: none !important; transition: none !important; }
+
+/* Motion */
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float-slow { animation: float 6s ease-in-out infinite; }
+.btn-primary, .btn-secondary { transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
+.btn-primary:active, .btn-secondary:active { transform: scale(0.96); }
+.stagger > * { animation: fadeUp 0.5s ease-out both; }
+.stagger > *:nth-child(1) { animation-delay: 0.04s; } .stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; } .stagger > *:nth-child(4) { animation-delay: 0.16s; }
+.stagger > *:nth-child(5) { animation-delay: 0.20s; } .stagger > *:nth-child(6) { animation-delay: 0.24s; }
+.stagger > *:nth-child(7) { animation-delay: 0.28s; } .stagger > *:nth-child(8) { animation-delay: 0.32s; }
