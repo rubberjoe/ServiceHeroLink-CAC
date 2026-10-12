@@ -5,7 +5,7 @@ import { shiftHours } from "@/lib/shifts";
 /**
  * Certificates are not stored in the database. Each one carries a short signed code
  * (what it certifies + an HMAC made with NEXTAUTH_SECRET), so anyone can scan the QR
- * code and the /verify page can prove the certificate came from RippleKind and
+ * code and the /verify page can prove the certificate came from ServiceHeroLink and
  * was not edited.
  */
 export type CertClaim = {

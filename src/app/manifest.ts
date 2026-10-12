@@ -2,16 +2,17 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "RippleKind",
-    short_name: "RippleKind",
+    name: "ServiceHeroLink",
+    short_name: "ServiceHeroLink",
     description: "Find volunteer opportunities that fit you.",
     start_url: "/opportunities",
     display: "standalone",
     background_color: "#f8fafc",
     theme_color: "#16a34a",
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/pwa-icon/192", sizes: "192x192", type: "image/png" },
+      { src: "/pwa-icon/512", sizes: "512x512", type: "image/png" },
+      { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
     ],
   };
 }

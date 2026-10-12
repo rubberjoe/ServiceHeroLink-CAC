@@ -52,7 +52,7 @@ export const STORIES: StudentStory[] = [
     story: [
       "Maya swiped right on Dog Walking and Socializing the first night she made an account. Her match was 94% — animals, Saturday mornings, and only 3 miles from home.",
       "A few weeks in, she noticed the Forest Preserve's habitat restoration crew worked the same morning a short bike ride away. Now she walks dogs at 9 and pulls invasive buckthorn at 11.",
-      "She's logged more hours than anyone in her grade and used her RippleKind certificate in her National Honor Society application.",
+      "She's logged more hours than anyone in her grade and used her ServiceHeroLink certificate in her National Honor Society application.",
     ],
     favoriteMoment: "A senior beagle named Biscuit who wouldn't walk for anyone finally trotted the whole loop with me. The staff took a picture.",
     tip: "Pick one thing you love and one thing that's new. The new one surprised me the most.",
@@ -74,7 +74,7 @@ export const STORIES: StudentStory[] = [
     story: [
       "Priya wants to be a teacher, so she used Squad Match to find opportunities with her friends after school. Her first pick was the Naperville Public Library, shelving books and helping with Monday homework hour.",
       "That led to weekend shifts at the DuPage Children's Museum, where she runs the building-blocks table, and Wednesday afternoons with 360 Youth Services' after-school program.",
-      "Three organizations, one dashboard. RippleKind keeps all her shifts in one calendar so nothing overlaps with AP exams.",
+      "Three organizations, one dashboard. ServiceHeroLink keeps all her shifts in one calendar so nothing overlaps with AP exams.",
     ],
     favoriteMoment: "A second-grader I'd been reading with every Monday read a whole chapter book out loud to me — no help.",
     tip: "Use the calendar export. Three places sounds like a lot until it's all on your phone.",
@@ -96,7 +96,7 @@ export const STORIES: StudentStory[] = [
     quote: "We packed 2,400 meals in one morning. That number still blows my mind.",
     story: [
       "Diego only had one opportunity on his list, and he went all in. Northern Illinois Food Bank's warehouse shift fit his free Saturdays perfectly.",
-      "After his first shift he made a squad on RippleKind and invited his soccer teammates. Squad Match found a Saturday that worked for all eleven of them.",
+      "After his first shift he made a squad on ServiceHeroLink and invited his soccer teammates. Squad Match found a Saturday that worked for all eleven of them.",
       "They now go once a month as a team. Their coach counts it as a team-building practice.",
     ],
     favoriteMoment: "Our team beat the warehouse record for boxes packed in a shift. The staff rang a bell for us.",
@@ -116,7 +116,7 @@ export const STORIES: StudentStory[] = [
     headline: "Testing out a future in healthcare before college",
     quote: "I wanted to know if I actually like helping people when it's hard. Turns out I do.",
     story: [
-      "Aisha has wanted to be a nurse since middle school, but she wanted to be sure. RippleKind matched her with the volunteer program at Central DuPage Hospital, where she greets patients and delivers flowers and mail to rooms.",
+      "Aisha has wanted to be a nurse since middle school, but she wanted to be sure. ServiceHeroLink matched her with the volunteer program at Central DuPage Hospital, where she greets patients and delivers flowers and mail to rooms.",
       "On quieter weeks she helps at the Glen Ellyn Children's Resource Center, reading with toddlers while their parents attend classes.",
       "Between the two, she's seen both ends of caring for families — and she's applying to nursing programs this fall.",
     ],
@@ -138,7 +138,7 @@ export const STORIES: StudentStory[] = [
     headline: "Game day buddy for the WDSRA basketball league",
     quote: "I thought I'd be helping them play. Mostly they're teaching me how to have fun again.",
     story: [
-      "Tyler's younger brother has autism, so the Western DuPage Special Recreation Association already felt familiar. When RippleKind showed a 96% match for their weekend recreation program, he signed up the same day.",
+      "Tyler's younger brother has autism, so the Western DuPage Special Recreation Association already felt familiar. When ServiceHeroLink showed a 96% match for their weekend recreation program, he signed up the same day.",
       "Every Saturday he's a 'game day buddy' in the adaptive basketball league — rebounding, cheering and keeping score.",
       "He's the youngest volunteer on the court, and the athletes have started calling him Coach T.",
     ],
@@ -159,7 +159,7 @@ export const STORIES: StudentStory[] = [
     headline: "Honoring his grandpa's service, one event at a time",
     quote: "My grandpa served in the Navy. Spending time with veterans feels like spending time with him.",
     story: [
-      "Marcus searched RippleKind for 'veterans' and found Naperville Responds for Veterans. He helps set up their community events and sits with veterans at the coffee table afterward, listening to their stories.",
+      "Marcus searched ServiceHeroLink for 'veterans' and found Naperville Responds for Veterans. He helps set up their community events and sits with veterans at the coffee table afterward, listening to their stories.",
       "On weekends he joins the Illinois Prairie Path trail crew, clearing brush and repairing signs along the trail his grandpa used to bike.",
       "He's turning the stories he's heard into a school oral-history project — with permission, of course.",
     ],

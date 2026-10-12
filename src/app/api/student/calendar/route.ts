@@ -16,6 +16,6 @@ export async function GET() {
     ["BEGIN:VEVENT", `UID:${r.id}@volunteermatch`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`,
      `DTSTART:${stamp(r.shift.date, r.shift.startTime)}`, `DTEND:${stamp(r.shift.date, r.shift.endTime)}`,
      `SUMMARY:Volunteer: ${r.shift.opportunity.title}`, `LOCATION:${r.shift.opportunity.organization.name}`, "END:VEVENT"].join("\r\n"));
-  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//RippleKind//EN", ...ev, "END:VCALENDAR"].join("\r\n");
+  const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ServiceHeroLink//EN", ...ev, "END:VCALENDAR"].join("\r\n");
   return new Response(body, { headers: { "Content-Type": "text/calendar", "Content-Disposition": 'attachment; filename="volunteer-shifts.ics"' } });
 }

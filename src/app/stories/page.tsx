@@ -68,7 +68,7 @@ export default async function StoriesPage() {
             <span className="text-shimmer" style={{ "--i": 5 } as React.CSSProperties}>impact.</span>
           </h1>
           <p className="fade-up mx-auto mt-4 max-w-2xl text-base text-brand-100 sm:text-lg [animation-delay:0.4s]">
-            Meet six students who found their fit on RippleKind — some went all in on one place, others
+            Meet six students who found their fit on ServiceHeroLink — some went all in on one place, others
             split their time across two or three.
           </p>
           <dl className="mx-auto mt-10 grid max-w-2xl grid-cols-3 gap-3 sm:gap-6">
