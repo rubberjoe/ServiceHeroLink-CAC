@@ -1,9 +1,8 @@
 /**
- * Canonical production URL for VolunteerMatch on Render.
- * Public product name remains "VolunteerMatch"; hostname includes -mbnl.
+ * Canonical production URL for ServiceHeroLink on Render.
  */
 export const CANONICAL_PRODUCTION_URL =
-  "https://volunteermatch-mbnl.onrender.com";
+  "https://serviceherolink.onrender.com";
 
 /**
  * Resolve the public application URL.

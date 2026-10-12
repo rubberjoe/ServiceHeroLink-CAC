@@ -1,4 +1,4 @@
-# VolunteerMatch
+# ServiceHeroLink
 
 Connect volunteers with opportunities that match their interests, skills, schedule, age, and location — with real match percentages and explanations.
 
@@ -7,21 +7,21 @@ Connect volunteers with opportunities that match their interests, skills, schedu
 
 ## Canonical production URL
 
-**Production hostname (required):** `https://volunteermatch-mbnl.onrender.com`
+**Production hostname (required):** `https://serviceherolink.onrender.com`
 
-Product name remains **VolunteerMatch**. The `-mbnl` segment is required in the Render hostname.
+Product name: **ServiceHeroLink**.
 
 Set these on Render (**Build** and **Runtime**), then **redeploy**:
 
 ```text
-NEXTAUTH_URL=https://volunteermatch-mbnl.onrender.com
-NEXT_PUBLIC_APP_URL=https://volunteermatch-mbnl.onrender.com
-APP_URL=https://volunteermatch-mbnl.onrender.com
+NEXTAUTH_URL=https://serviceherolink.onrender.com
+NEXT_PUBLIC_APP_URL=https://serviceherolink.onrender.com
+APP_URL=https://serviceherolink.onrender.com
 NEXTAUTH_SECRET=<long random string>
 DATABASE_URL=<your postgres url>
 ```
 
-Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
+Verify: `GET https://serviceherolink.onrender.com/api/health`
 
 ## Quick start (local)
 
