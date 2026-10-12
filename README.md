@@ -7,21 +7,21 @@ Connect volunteers with opportunities that match their interests, skills, schedu
 
 ## Canonical production URL
 
-**Production hostname (required):** `https://serviceherolink.onrender.com`
+**Production hostname (required):** `https://volunteermatch-mbnl.onrender.com`
 
-Product name: **ServiceHeroLink**.
+Product name: **ServiceHeroLink**. Render keeps the original `volunteermatch-mbnl` address even though the service was renamed.
 
 Set these on Render (**Build** and **Runtime**), then **redeploy**:
 
 ```text
-NEXTAUTH_URL=https://serviceherolink.onrender.com
-NEXT_PUBLIC_APP_URL=https://serviceherolink.onrender.com
-APP_URL=https://serviceherolink.onrender.com
+NEXTAUTH_URL=https://volunteermatch-mbnl.onrender.com
+NEXT_PUBLIC_APP_URL=https://volunteermatch-mbnl.onrender.com
+APP_URL=https://volunteermatch-mbnl.onrender.com
 NEXTAUTH_SECRET=<long random string>
 DATABASE_URL=<your postgres url>
 ```
 
-Verify: `GET https://serviceherolink.onrender.com/api/health`
+Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
 
 ## Quick start (local)
 

@@ -2,7 +2,7 @@
  * Canonical production URL for ServiceHeroLink on Render.
  */
 export const CANONICAL_PRODUCTION_URL =
-  "https://serviceherolink.onrender.com";
+  "https://volunteermatch-mbnl.onrender.com";
 
 /**
  * Resolve the public application URL.
