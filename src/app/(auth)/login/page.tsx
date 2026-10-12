@@ -45,7 +45,7 @@ function LoginForm() {
           <HeartHandshake className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-        <p className="mt-1 text-slate-600">Log in to your VolunteerLink account</p>
+        <p className="mt-1 text-slate-600">Log in to your RippleKind account</p>
       </div>
 
       <form onSubmit={handleSubmit} className="card p-6 space-y-4">

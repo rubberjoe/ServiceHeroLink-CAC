@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { HeartHandshake, Menu, X, LogOut, User, LayoutDashboard, ChevronDown } from "lucide-react";
+import { Waves, Menu, X, LogOut, User, LayoutDashboard, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -82,10 +82,10 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href={session ? (isStudent ? "/dashboard" : "/org-dashboard") : "/"} className="flex items-center gap-2">
           <div className="logo-mark flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/30">
-            <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+            <Waves className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
-            Volunteer<span className="text-brand-600">Link</span>
+            Ripple<span className="text-brand-600">Kind</span>
           </span>
         </Link>
 
