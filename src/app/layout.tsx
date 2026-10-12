@@ -13,8 +13,8 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "GoodShift — Find Volunteer Opportunities That Fit You",
-    template: "%s — GoodShift",
+    default: "VolunteerLink — Find Volunteer Opportunities That Fit You",
+    template: "%s — VolunteerLink",
   },
   description:
     "Connect with volunteer opportunities that match your interests, skills, schedule, and location. Real match scores explained.",

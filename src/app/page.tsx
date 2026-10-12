@@ -79,7 +79,7 @@ export default function HomePage() {
               <span className="text-shimmer" style={{ "--i": HEADLINE.length } as React.CSSProperties}>fit&nbsp;you</span>
             </h1>
             <p className="fade-up mt-6 text-lg text-brand-100 [animation-delay:0.6s] sm:text-xl">
-              GoodShift connects students with opportunities based on your
+              VolunteerLink connects students with opportunities based on your
               interests, skills, schedule, age, and location — with real match
               scores so you know why each one is a good fit.
             </p>
@@ -205,7 +205,7 @@ export default function HomePage() {
               Real match scores, not random numbers
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-slate-600">
-              GoodShift scores every opportunity against your profile — interests, skills,
+              VolunteerLink scores every opportunity against your profile — interests, skills,
               schedule, age, and distance — then explains why it matched.
             </p>
           </Reveal>
@@ -308,7 +308,7 @@ export default function HomePage() {
 
       <footer className="border-t border-slate-200 bg-slate-50 py-8">
         <div className="mx-auto max-w-7xl px-4 text-center text-sm text-slate-500">
-          <p>© {new Date().getFullYear()} GoodShift. Built to connect people with meaningful service.</p>
+          <p>© {new Date().getFullYear()} VolunteerLink. Built to connect people with meaningful service.</p>
           <p className="mt-2 space-x-3">
             <a href="/about" className="text-brand-600 hover:underline">About</a>
             <a href="/privacy" className="text-brand-600 hover:underline">Privacy</a>

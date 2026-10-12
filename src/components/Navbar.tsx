@@ -85,7 +85,7 @@ export function Navbar() {
             <HeartHandshake className="h-5 w-5" aria-hidden="true" />
           </div>
           <span className="whitespace-nowrap text-lg font-bold tracking-tight text-slate-900">
-            Good<span className="text-brand-600">Shift</span>
+            Volunteer<span className="text-brand-600">Link</span>
           </span>
         </Link>
 
