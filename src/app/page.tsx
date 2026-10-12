@@ -18,7 +18,7 @@ import {
   Hand,
   Wand2,
   QrCode,
-  Quote,
+  Zap,
 } from "lucide-react";
 
 const CAUSES = [
@@ -237,7 +237,7 @@ export default function HomePage() {
           <Reveal className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Student stories</p>
-              <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">One shift turned into something bigger</h2>
+              <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">See what students can do here</h2>
             </div>
             <Link href="/stories" className="group inline-flex items-center gap-1 font-semibold text-brand-700">
               Read all {STORIES.length} stories <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />
@@ -253,18 +253,20 @@ export default function HomePage() {
                   <div className={`flex items-center gap-3 bg-gradient-to-br p-5 text-white ${s.color}`}>
                     <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/25 text-2xl transition duration-300 group-hover:rotate-6 group-hover:scale-110" aria-hidden="true">{s.emoji}</span>
                     <div>
-                      <p className="font-bold">{s.name}, {s.age}</p>
-                      <p className="text-sm text-white/85">{s.city} · {Math.round(storyHours(s))} hrs · {s.signups.length} {s.signups.length === 1 ? "place" : "places"}</p>
+                      <p className="font-bold">{s.persona}</p>
+                      <p className="text-sm text-white/85">{storyHours(s)} hrs · {s.signups.length} {s.signups.length === 1 ? "opportunity" : "opportunities"}</p>
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-5">
                     <h3 className="font-semibold text-slate-900">{s.headline}</h3>
-                    <p className="mt-2 flex-1 text-sm italic text-slate-600">
-                      <Quote className="mr-1 inline h-3.5 w-3.5 -translate-y-0.5 text-slate-400" aria-hidden="true" />
-                      {s.quote}
+                    <p className="mt-2 flex-1 text-sm text-slate-600">
+                      <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+                        <Zap className="h-3 w-3" aria-hidden="true" /> {s.feature.name}
+                      </span>
+                      {s.feature.blurb}
                     </p>
                     <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
-                      Read {s.name}&apos;s story <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" aria-hidden="true" />
+                      See how it works <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" aria-hidden="true" />
                     </span>
                   </div>
                 </Link>
