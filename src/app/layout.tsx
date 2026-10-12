@@ -13,8 +13,8 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "RippleKind — Find Volunteer Opportunities That Fit You",
-    template: "%s — RippleKind",
+    default: "ServiceHeroLink — Find Volunteer Opportunities That Fit You",
+    template: "%s — ServiceHeroLink",
   },
   description:
     "Connect with volunteer opportunities that match your interests, skills, schedule, and location. Real match scores explained.",

@@ -105,7 +105,7 @@ export default function HoursPage() {
   }
 
   async function share() {
-    const text = `I've volunteered ${total} verified hours with RippleKind!`;
+    const text = `I've volunteered ${total} verified hours with ServiceHeroLink!`;
     try {
       if (navigator.share) await navigator.share({ title: "My volunteer hours", text, url: window.location.origin });
       else { await navigator.clipboard.writeText(`${text} ${window.location.origin}`); alert("Copied to clipboard!"); }
