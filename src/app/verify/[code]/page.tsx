@@ -36,7 +36,7 @@ export default async function VerifyPage({ params }: { params: { code: string } 
               <BadgeCheck className="h-8 w-8" aria-hidden="true" />
               <div>
                 <p className="text-lg font-bold">Genuine certificate</p>
-                <p className="text-sm text-brand-100">Issued by VolunteerMatch and not altered.</p>
+                <p className="text-sm text-brand-100">Issued by GoodShift and not altered.</p>
               </div>
             </div>
             <dl className="divide-y divide-slate-100 px-6">
@@ -83,7 +83,7 @@ export default async function VerifyPage({ params }: { params: { code: string } 
           </div>
         )}
         <p className="mt-6 text-center text-sm text-slate-500">
-          <Link href="/" className="text-brand-700 underline">What is VolunteerMatch?</Link>
+          <Link href="/" className="text-brand-700 underline">What is GoodShift?</Link>
         </p>
       </main>
     </div>

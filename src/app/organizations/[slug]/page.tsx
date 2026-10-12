@@ -99,7 +99,7 @@ export default function OrgProfilePage() {
         {org.verificationStatus === "PENDING" && (
           <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             This organization is awaiting verification. Opportunities may still be listed,
-            but VolunteerMatch has not yet reviewed this organization&apos;s profile.
+            but GoodShift has not yet reviewed this organization&apos;s profile.
           </div>
         )}
 

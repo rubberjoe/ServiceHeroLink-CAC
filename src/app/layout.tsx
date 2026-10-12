@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { SiteBackground } from "@/components/SiteBackground";
@@ -13,14 +13,21 @@ const appUrl = getAppUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "VolunteerMatch — Find Volunteer Opportunities That Fit You",
-    template: "%s — VolunteerMatch",
+    default: "GoodShift — Find Volunteer Opportunities That Fit You",
+    template: "%s — GoodShift",
   },
   description:
     "Connect with volunteer opportunities that match your interests, skills, schedule, and location. Real match scores explained.",
   icons: {
     icon: "/favicon.svg",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#15803d",
 };
 
 export default function RootLayout({
