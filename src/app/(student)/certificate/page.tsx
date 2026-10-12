@@ -162,7 +162,7 @@ export default function CertificateGenerator() {
                 <div className="skeleton aspect-[11/8.5] w-full" />
               ) : (
                 <div className={`fade-up relative flex aspect-[11/8.5] w-full flex-col items-center justify-center overflow-hidden rounded-xl p-[5%] text-center print:rounded-none print:shadow-none ${d.card} ${d.font}`}>
-                  <p className={`text-[clamp(9px,1.4vw,13px)] font-semibold uppercase tracking-[0.3em] ${d.accent}`}>VolunteerMatch</p>
+                  <p className={`text-[clamp(9px,1.4vw,13px)] font-semibold uppercase tracking-[0.3em] ${d.accent}`}>RippleKind</p>
                   <h2 className="mt-[1.5%] text-[clamp(18px,3.8vw,40px)] font-bold leading-tight">{title}</h2>
                   <div className={`mx-auto mt-[2%] h-px w-1/3 ${d.rule}`} />
                   <p className={`mt-[3%] text-[clamp(10px,1.5vw,15px)] ${d.sub}`}>This certifies that</p>

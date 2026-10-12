@@ -89,3 +89,79 @@ html.a11y-motion *, html.a11y-motion ::before, html.a11y-motion ::after { animat
 .vm-pin.busy .dot { background: #f59e0b; box-shadow: 0 0 14px 4px rgba(245, 158, 11, 0.75); }
 .vm-pin.busy .ring { border-color: rgba(245, 158, 11, 0.85); }
 @keyframes pinPulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+
+/* ─── More motion ─────────────────────────────────────────────────────────── */
+
+/* Scroll reveal: <Reveal> adds .is-visible when the element scrolls into view.
+   Only hides content when scripting is on, so no-JS visitors still see everything. */
+@media (scripting: enabled) {
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: var(--reveal-delay, 0s); }
+  .reveal.from-left { transform: translateX(-32px); }
+  .reveal.from-right { transform: translateX(32px); }
+  .reveal.zoom { transform: scale(0.94); }
+  .reveal.is-visible { opacity: 1; transform: none; }
+}
+
+/* Hero headline: each word rises into place */
+@keyframes wordRise { from { opacity: 0; transform: translateY(0.6em) rotate(2deg); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.word-rise > span { display: inline-block; animation: wordRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 0.1s); }
+
+/* Shifting gradient text */
+@keyframes gradientShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.text-shimmer { background: linear-gradient(90deg, #bbf7d0, #fde68a, #86efac, #a5f3fc, #bbf7d0); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gradientShift 8s ease-in-out infinite; }
+
+/* Soft glowing blobs drifting behind the hero */
+@keyframes blobDrift { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(30px, -40px) scale(1.1); } 66% { transform: translate(-20px, 20px) scale(0.95); } }
+.blob { position: absolute; border-radius: 9999px; filter: blur(60px); opacity: 0.45; animation: blobDrift 16s ease-in-out infinite; pointer-events: none; }
+
+/* Light sweep across a button on hover */
+.shine { position: relative; overflow: hidden; isolation: isolate; }
+.shine::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.7s ease; }
+.shine:hover::after { transform: translateX(120%); }
+
+/* Gentle attention pulse for primary calls to action */
+@keyframes softPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5); } 50% { box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); } }
+.pulse-soft { animation: softPulse 2.6s ease-out infinite; }
+
+/* Infinite scrolling strip (duplicate the content once inside .marquee-track) */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 40s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* Menus */
+@keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pop-in { animation: popIn 0.18s ease-out both; transform-origin: top right; }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.slide-down { animation: slideDown 0.25s ease-out both; }
+
+/* Logo wiggles when hovered */
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(10deg) scale(1.08); } }
+a:hover > .logo-mark { animation: wiggle 0.5s ease-in-out; }
+
+/* Progress bars fill when revealed */
+.bar-fill { transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s; }
+.is-visible .bar-fill, .bar-fill.is-visible { transform: scaleX(1); }
+
+/* Timeline dots pop in one after another */
+@keyframes dotPop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.is-visible .dot-pop { animation: dotPop 0.45s ease-out both; animation-delay: calc(var(--i, 0) * 120ms + 0.2s); }
+
+/* Mobile tab bar: active tab icon bounces */
+@keyframes tabBounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+.tab-active svg { animation: tabBounce 0.4s ease-out; }
+
+/* Accessibility "Reduce motion" + OS setting: show revealed content immediately */
+@media (prefers-reduced-motion: reduce) { .reveal, .bar-fill { opacity: 1 !important; transform: none !important; } .marquee-track { animation: none; } }
+html.a11y-motion .reveal, html.a11y-motion .bar-fill { opacity: 1 !important; transform: none !important; }
+
+/* ─── Phones ──────────────────────────────────────────────────────────────── */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+/* Room for the fixed bottom tab bar and the iPhone home indicator */
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 767px) {
+  /* 16px inputs stop iOS Safari from zooming in when a field is tapped */
+  .input, input, select, textarea { font-size: 16px; }
+  .btn-primary, .btn-secondary { min-height: 44px; }
+}

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VolunteerMatch",
-    short_name: "VolunteerMatch",
+    name: "RippleKind",
+    short_name: "RippleKind",
     description: "Find volunteer opportunities that fit you.",
     start_url: "/opportunities",
     display: "standalone",

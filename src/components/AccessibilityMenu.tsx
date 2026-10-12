@@ -49,7 +49,7 @@ export function AccessibilityMenu() {
       </a>
       <div className="fixed bottom-20 left-4 z-50 md:bottom-4 print:hidden">
         {open && (
-          <div role="dialog" aria-label="Accessibility options" className="mb-2 w-60 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
+          <div role="dialog" aria-label="Accessibility options" className="pop-in mb-2 w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800 shadow-lg">
             <p className="mb-1 font-semibold">{t("a_title")}</p>
             <div className="mb-2 flex items-center gap-2" role="group" aria-label={t("a_lang")}>
               {(["en", "es"] as const).map((l) => (

@@ -77,7 +77,7 @@ function RegisterForm() {
           <HeartHandshake className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-        <p className="mt-1 text-slate-600">Join VolunteerMatch in under a minute</p>
+        <p className="mt-1 text-slate-600">Join RippleKind in under a minute</p>
       </div>
 
       <form onSubmit={handleSubmit} className="card p-6 space-y-4">
@@ -241,7 +241,7 @@ function RegisterForm() {
             />
             <span>
               I confirm a parent or guardian is aware that I am creating this account
-              and may volunteer through VolunteerMatch.
+              and may volunteer through RippleKind.
             </span>
           </label>
         )}

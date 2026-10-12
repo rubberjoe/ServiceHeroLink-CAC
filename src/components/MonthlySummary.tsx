@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 
@@ -36,7 +37,7 @@ export function MonthlySummary() {
   return (
     <div className="fixed bottom-20 right-4 z-50 md:bottom-4 print:hidden">
       {open && (
-        <div role="dialog" aria-label="This month" className="mb-2 w-72 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-lg">
+        <div role="dialog" aria-label="This month" className="pop-in mb-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-lg">
           <p className="font-semibold text-slate-900">
             {now.toLocaleString(undefined, { month: "long", year: "numeric" })}
           </p>
@@ -64,9 +65,11 @@ export function MonthlySummary() {
       <button
         onClick={toggle}
         aria-expanded={open}
-        className="ml-auto block rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-brand-500"
+        aria-label={open ? "Close this month's summary" : "My month"}
+        className="ml-auto flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-brand-600 text-sm font-semibold text-white shadow-lg transition hover:scale-105 hover:bg-brand-500 active:scale-95 md:h-auto md:w-auto md:px-4 md:py-2"
       >
-        {open ? "Close" : "My month"}
+        {open ? <X className="h-5 w-5 md:hidden" aria-hidden="true" /> : <CalendarCheck className="h-5 w-5 md:hidden" aria-hidden="true" />}
+        <span className="hidden md:inline">{open ? "Close" : "My month"}</span>
       </button>
     </div>
   );

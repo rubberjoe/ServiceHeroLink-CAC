@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 text-slate-700">
       <h1 className="text-3xl font-bold text-slate-900">Privacy</h1>
-      <p className="mt-3">VolunteerMatch is built for students, so we keep what we collect to what matching needs.</p>
+      <p className="mt-3">RippleKind is built for students, so we keep what we collect to what matching needs.</p>
 
       <h2 className="mt-6 text-lg font-semibold text-slate-900">What we store</h2>
       <p className="mt-1">

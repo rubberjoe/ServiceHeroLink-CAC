@@ -15,7 +15,8 @@
     "db:safe-push": "tsx scripts/db-deploy.ts",
     "db:migrate": "prisma migrate deploy",
     "db:baseline": "prisma migrate resolve --applied 20250924120000_baseline",
-    "db:seed:demo": "tsx prisma/seed-dupage-demo.ts"
+    "db:seed:demo": "tsx prisma/seed-dupage-demo.ts",
+    "db:seed:stories": "tsx prisma/seed-student-stories.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",

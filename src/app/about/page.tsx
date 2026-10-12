@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "About — VolunteerMatch",
+  title: "About",
 };
 
 export default function AboutPage() {
@@ -11,9 +11,9 @@ export default function AboutPage() {
     <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <h1 className="text-3xl font-bold text-slate-900">About VolunteerMatch</h1>
+        <h1 className="text-3xl font-bold text-slate-900">About RippleKind</h1>
         <p className="mt-4 text-lg text-slate-700">
-          VolunteerMatch connects volunteers with opportunities that actually fit —
+          RippleKind connects volunteers with opportunities that actually fit —
           based on interests, skills, schedule, age requirements, and location.
         </p>
 
@@ -39,7 +39,7 @@ export default function AboutPage() {
         <div className="card mt-6 p-6">
           <h2 className="text-lg font-semibold text-slate-900">Project</h2>
           <p className="mt-2 text-slate-600">
-            VolunteerMatch is an independent student project built to help people find meaningful
+            RippleKind is an independent student project built to help people find meaningful
             local service opportunities. It is not affiliated with VolunteerMatch.org or any
             other commercial platform.
           </p>
