@@ -21,6 +21,12 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.svg",
   },
+  // Lets iPhone/iPad "Add to Home Screen" open the site full-screen like an app
+  appleWebApp: {
+    capable: true,
+    title: "ServiceHeroLink",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
@@ -42,6 +48,12 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem("vm_lang")==="es"){var d=document.documentElement;d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}}catch(e){}`,
+          }}
+        />
+        {/* Register the service worker and catch Chrome/Edge's install prompt before React hydrates */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__installPrompt=e;window.dispatchEvent(new Event("installpromptready"))});if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}`,
           }}
         />
       </head>

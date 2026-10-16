@@ -7,6 +7,7 @@ import { Menu, X, LogOut, User, LayoutDashboard, ChevronDown } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
+import { InstallButton } from "@/components/InstallButton";
 
 export function Navbar() {
   const { data: session } = useSession();
@@ -135,6 +136,7 @@ export function Navbar() {
               )}
             </div>
           )}
+          <InstallButton className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50" />
           {session && (
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
@@ -175,6 +177,7 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <InstallButton className="w-full rounded-lg px-3 py-3 text-base font-medium text-brand-700 hover:bg-brand-50" />
             {session && (
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
