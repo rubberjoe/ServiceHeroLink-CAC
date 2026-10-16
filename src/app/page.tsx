@@ -72,7 +72,7 @@ export default function HomePage() {
               <Sparkles className="h-4 w-4" />
               Smart matching for students
             </div>
-            <h1 className="word-rise text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 data-i18n-whole className="word-rise text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
               {HEADLINE.map((w, i) => (
                 <span key={i} style={{ "--i": i } as React.CSSProperties}>{w}&nbsp;</span>
               ))}

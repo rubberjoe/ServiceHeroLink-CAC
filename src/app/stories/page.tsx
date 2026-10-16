@@ -26,7 +26,7 @@ export default function StoriesPage() {
           <p className="fade-up inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm backdrop-blur">
             <Sparkles className="h-4 w-4" aria-hidden="true" /> Student stories
           </p>
-          <h1 className="word-rise mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
+          <h1 data-i18n-whole className="word-rise mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
             {"Every student's path looks ".split(" ").filter(Boolean).map((w, i) => (
               <span key={i} style={{ "--i": i } as React.CSSProperties}>{w}&nbsp;</span>
             ))}

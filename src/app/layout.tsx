@@ -36,7 +36,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Spanish readers: hide the page until it has been translated, so English doesn't flash first */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("vm_lang")==="es"){var d=document.documentElement;d.classList.add("i18n-pending");setTimeout(function(){d.classList.remove("i18n-pending")},2500)}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen antialiased">
         <SiteBackground />
         <Providers>
