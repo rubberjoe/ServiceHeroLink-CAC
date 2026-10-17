@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { toSpanish } from "./es-dict";
 
 type Lang = "en" | "es";
 
@@ -77,7 +78,13 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
       if (saved === "en" || saved === "es") setLangState(saved);
     } catch {}
   }, []);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    if (lang !== "es") { restoreEnglish(); return; }
+    const stop = translatePage();
+    document.documentElement.classList.remove("i18n-pending");
+    return stop;
+  }, [lang]);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -91,3 +98,147 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useT = () => useContext(C);
+
+// ── Whole-page translation ──
+// Most pages write their English straight into JSX, so when Spanish is on we swap the text in the
+// page itself: every text node and label-like attribute found in ES (es-dict.ts). We only ever change
+// a text node's value (never add or remove nodes), so React keeps working, and we remember the
+// English so switching back restores it exactly.
+
+const ATTRS = ["placeholder", "title", "aria-label", "alt"];
+const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE", "PRE"]);
+const english = new WeakMap<Text, string>(); // what React last wrote
+const written = new WeakMap<Text, string>(); // what we wrote over it
+const attrEnglish = new WeakMap<Element, Record<string, string>>();
+const attrWritten = new WeakMap<Element, Record<string, string>>();
+
+function skipped(el: Element | null) {
+  for (let e = el; e; e = e.parentElement) {
+    if (SKIP.has(e.tagName) || e.hasAttribute("data-no-translate") || (e as HTMLElement).isContentEditable) return true;
+  }
+  return false;
+}
+
+/** The English for a text node, picking up any change React made since we last translated it. */
+function englishOf(n: Text) {
+  const v = n.nodeValue ?? "";
+  if (written.has(n) && written.get(n) === v) return english.get(n) ?? v;
+  english.set(n, v);
+  written.delete(n);
+  return v;
+}
+
+function write(n: Text, es: string) {
+  if (n.nodeValue !== es) n.nodeValue = es;
+  written.set(n, es);
+}
+
+const keepSpaces = (en: string, es: string) => (en.match(/^\s*/)?.[0] ?? "") + es + (en.match(/\s*$/)?.[0] ?? "");
+
+/** Translate the text directly inside one element. "You have {n} hours" renders as several
+ *  text nodes side by side, so try the whole run first, then each piece. */
+function translateChildren(el: Element) {
+  if (skipped(el)) return;
+  const whole = el.closest("[data-i18n-whole]");
+  if (whole) return translateWhole(whole);
+  const texts = Array.from(el.childNodes).filter((c): c is Text => c.nodeType === 3);
+  if (!texts.length) return;
+  if (texts.length > 1 && texts.length === el.childNodes.length) {
+    const en = texts.map(englishOf);
+    const es = toSpanish(en.join(""));
+    if (es != null) {
+      texts.forEach((t, i) => write(t, i === 0 ? keepSpaces(en.join(""), es) : ""));
+      return;
+    }
+  }
+  for (const t of texts) {
+    const en = englishOf(t);
+    const es = toSpanish(en);
+    if (es != null) write(t, keepSpaces(en, es));
+    else if (written.has(t)) write(t, en);
+  }
+}
+
+/** Headlines split into one <span> per word (for the word-by-word animation) are translated as one
+ *  sentence: the Spanish goes in the first word's slot and the other slots are emptied. */
+function translateWhole(el: Element) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) texts.push(n);
+  if (!texts.length) return;
+  const en = texts.map(englishOf).join("");
+  const es = toSpanish(en);
+  if (es == null) return;
+  texts.forEach((t, i) => write(t, i === 0 ? es : ""));
+}
+
+function translateAttrs(el: Element) {
+  if (skipped(el)) return;
+  for (const a of ATTRS) {
+    const v = el.getAttribute(a);
+    if (v == null) continue;
+    const orig = attrEnglish.get(el) ?? {};
+    const mine = attrWritten.get(el) ?? {};
+    const en = mine[a] === v ? orig[a] : v;
+    const es = toSpanish(en);
+    if (es == null) continue;
+    orig[a] = en; mine[a] = es;
+    attrEnglish.set(el, orig); attrWritten.set(el, mine);
+    if (v !== es) el.setAttribute(a, es);
+  }
+}
+
+function translateTree(root: Element) {
+  translateChildren(root);
+  translateAttrs(root);
+  root.querySelectorAll("*").forEach((el) => { translateChildren(el); translateAttrs(el); });
+}
+
+let nativeConfirm: typeof window.confirm | null = null;
+let nativeAlert: typeof window.alert | null = null;
+
+/** Translate the page now and keep translating whatever React renders next. Returns a stop function. */
+function translatePage() {
+  const root = document.documentElement;
+  translateTree(root);
+  const obs = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === "characterData") { if (r.target.parentElement) translateChildren(r.target.parentElement); }
+      else if (r.type === "attributes") translateAttrs(r.target as Element);
+      else {
+        if (r.target.nodeType === 1) translateChildren(r.target as Element);
+        r.addedNodes.forEach((n) => { if (n.nodeType === 1) translateTree(n as Element); });
+      }
+    }
+  });
+  obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+  // Pop-up messages (confirm/alert) don't live in the page, so translate them on the way out.
+  nativeConfirm ??= window.confirm.bind(window);
+  nativeAlert ??= window.alert.bind(window);
+  window.confirm = (m?: string) => nativeConfirm!(m == null ? m : toSpanish(String(m)) ?? String(m));
+  window.alert = (m?: unknown) => nativeAlert!(m == null ? m : toSpanish(String(m)) ?? String(m));
+
+  return () => {
+    obs.disconnect();
+    if (nativeConfirm) window.confirm = nativeConfirm;
+    if (nativeAlert) window.alert = nativeAlert;
+  };
+}
+
+/** Put back every bit of English we replaced. */
+function restoreEnglish() {
+  const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+    if (written.has(n) && written.get(n) === n.nodeValue) {
+      n.nodeValue = english.get(n) ?? n.nodeValue;
+      written.delete(n);
+    }
+  }
+  document.querySelectorAll(ATTRS.map((a) => `[${a}]`).join(",")).forEach((el) => {
+    const orig = attrEnglish.get(el), mine = attrWritten.get(el);
+    if (!orig || !mine) return;
+    for (const a of Object.keys(mine)) if (el.getAttribute(a) === mine[a]) el.setAttribute(a, orig[a]);
+    attrWritten.delete(el);
+  });
+}

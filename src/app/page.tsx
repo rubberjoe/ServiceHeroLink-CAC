@@ -3,6 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { HeroStats } from "@/components/HeroStats";
 import { ImpactMap } from "@/components/ImpactMap";
+import { InstallButton } from "@/components/InstallButton";
 import { Reveal } from "@/components/Reveal";
 import { STORIES, storyHours } from "@/lib/student-stories";
 
@@ -72,7 +73,7 @@ export default function HomePage() {
               <Sparkles className="h-4 w-4" />
               Smart matching for students
             </div>
-            <h1 className="word-rise text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 data-i18n-whole className="word-rise text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
               {HEADLINE.map((w, i) => (
                 <span key={i} style={{ "--i": i } as React.CSSProperties}>{w}&nbsp;</span>
               ))}
@@ -97,6 +98,10 @@ export default function HomePage() {
               >
                 Browse opportunities
               </Link>
+              <InstallButton
+                label="Install now"
+                className="justify-center rounded-lg border border-white/30 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20"
+              />
             </div>
           </div>
         </div>

@@ -165,3 +165,6 @@ body { overflow-x: clip; }
   .input, input, select, textarea { font-size: 16px; }
   .btn-primary, .btn-secondary { min-height: 44px; }
 }
+
+/* Hidden until i18n.tsx has swapped the page to Spanish (see layout.tsx) */
+html.i18n-pending body { visibility: hidden; }
