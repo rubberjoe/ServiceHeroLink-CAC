@@ -12,7 +12,10 @@ const en = {
   count: "{n} of {total}", not_for_me: "Not for me", save: "Save", im_in: "I'm in!",
   stamp_in: "I'M IN", stamp_out: "NOT FOR ME", swipe_hint: "Swipe right to join, left to skip, or use the buttons.",
   why_fits: "Why it fits", more_details: "More details",
-  f_Interests: "Interests", f_Skills: "Skills", f_Age: "Age", f_Distance: "Distance", f_Days: "Days", f_Times: "Times",
+  f_Interests: "Interests", f_Skills: "Skills", f_Age: "Age", f_Distance: "Distance", f_Days: "Days", f_Times: "Times", f_Growth: "Growth",
+  qs_4: "4. Which skills do you want to build?", qs_4_sub: "Pick 2 or 3. We'll favor opportunities that help you grow in them.",
+  "sk_Career & self-development": "Career & self-development", sk_Communication: "Communication", "sk_Critical thinking": "Critical thinking",
+  "sk_Equity & inclusion": "Equity & inclusion", sk_Leadership: "Leadership", sk_Professionalism: "Professionalism", sk_Teamwork: "Teamwork", sk_Technology: "Technology",
   msg_joined: "You're in! {org} will take a look. 🎉", msg_already: "You've already applied to that one. Here's another!",
   msg_saved: "Saved for later. 💚", msg_skip: "No problem. Next one!", msg_err: "Something went wrong. Give it another try.",
   caught_up: "You're all caught up!", caught_sub: "Check back soon, or look at everything on the map.",
@@ -26,6 +29,7 @@ const en = {
   c_Animals: "Animals", c_Environment: "Environment", c_Education: "Education", c_Youth: "Youth", "c_Food Assistance": "Food Assistance",
   "c_Community Service": "Community Service", c_Healthcare: "Healthcare", "c_Family Support": "Family Support",
   "c_Disability Services": "Disability Services", c_History: "History", "c_Arts & Culture": "Arts & Culture", c_Recreation: "Recreation", c_Veterans: "Veterans",
+  "c_Sports & Recreation": "Sports & Recreation", c_STEM: "STEM", c_Housing: "Housing", "c_Senior Assistance": "Senior Assistance",
   d_Monday: "Monday", d_Tuesday: "Tuesday", d_Wednesday: "Wednesday", d_Thursday: "Thursday", d_Friday: "Friday", d_Saturday: "Saturday", d_Sunday: "Sunday",
 };
 
@@ -37,7 +41,10 @@ const es: Record<keyof typeof en, string> = {
   count: "{n} de {total}", not_for_me: "No es para mí", save: "Guardar", im_in: "¡Me apunto!",
   stamp_in: "¡ME APUNTO!", stamp_out: "NO ES PARA MÍ", swipe_hint: "Desliza a la derecha para unirte, a la izquierda para omitir, o usa los botones.",
   why_fits: "Por qué te queda bien", more_details: "Más detalles",
-  f_Interests: "Intereses", f_Skills: "Habilidades", f_Age: "Edad", f_Distance: "Distancia", f_Days: "Días", f_Times: "Horarios",
+  f_Interests: "Intereses", f_Skills: "Habilidades", f_Age: "Edad", f_Distance: "Distancia", f_Days: "Días", f_Times: "Horarios", f_Growth: "Crecimiento",
+  qs_4: "4. ¿Qué habilidades quieres desarrollar?", qs_4_sub: "Elige 2 o 3. Daremos prioridad a las oportunidades que te ayuden a crecer en ellas.",
+  "sk_Career & self-development": "Carrera y desarrollo personal", sk_Communication: "Comunicación", "sk_Critical thinking": "Pensamiento crítico",
+  "sk_Equity & inclusion": "Equidad e inclusión", sk_Leadership: "Liderazgo", sk_Professionalism: "Profesionalismo", sk_Teamwork: "Trabajo en equipo", sk_Technology: "Tecnología",
   msg_joined: "¡Listo! {org} revisará tu solicitud. 🎉", msg_already: "Ya te postulaste a esta. ¡Aquí tienes otra!",
   msg_saved: "Guardado para después. 💚", msg_skip: "Sin problema. ¡La siguiente!", msg_err: "Algo salió mal. Inténtalo de nuevo.",
   caught_up: "¡Estás al día!", caught_sub: "Vuelve pronto o mira todo en el mapa.",
@@ -51,6 +58,7 @@ const es: Record<keyof typeof en, string> = {
   c_Animals: "Animales", c_Environment: "Medio ambiente", c_Education: "Educación", c_Youth: "Juventud", "c_Food Assistance": "Ayuda alimentaria",
   "c_Community Service": "Servicio comunitario", c_Healthcare: "Salud", "c_Family Support": "Apoyo a familias",
   "c_Disability Services": "Servicios para discapacidad", c_History: "Historia", "c_Arts & Culture": "Arte y cultura", c_Recreation: "Recreación", c_Veterans: "Veteranos",
+  "c_Sports & Recreation": "Deportes y recreación", c_STEM: "Ciencia y tecnología", c_Housing: "Vivienda", "c_Senior Assistance": "Ayuda a personas mayores",
   d_Monday: "Lunes", d_Tuesday: "Martes", d_Wednesday: "Miércoles", d_Thursday: "Jueves", d_Friday: "Viernes", d_Saturday: "Sábado", d_Sunday: "Domingo",
 };
 
@@ -62,10 +70,11 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
+    // English unless the person picked Spanish in the "Aa" menu. We used to follow the
+    // browser language, which made labels (like the match chart) switch without warning.
     try {
       const saved = localStorage.getItem("vm_lang");
       if (saved === "en" || saved === "es") setLangState(saved);
-      else if (navigator.language?.toLowerCase().startsWith("es")) setLangState("es");
     } catch {}
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);

@@ -4,7 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { OpportunityCard } from "@/components/OpportunityCard";
-import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { loadStudentContext, rankListings, SCORING_INCLUDE } from "@/lib/recommend";
 import Link from "next/link";
 import { Clock, Bookmark, FileText, ArrowRight } from "lucide-react";
 
@@ -41,19 +42,15 @@ export default async function StudentDashboard() {
   if (!profile) redirect("/profile");
 
   // Recommended opportunities
-  const allOpps = await prisma.volunteerOpportunity.findMany({
-    where: { status: "OPEN" },
-    include: {
-      organization: true,
-      categories: { include: { category: true } },
-      requiredSkills: { include: { skill: true } },
-    },
-    take: 30,
-  });
+  const [allOpps, ctx] = await Promise.all([
+    prisma.volunteerOpportunity.findMany({ where: { status: "OPEN" }, include: SCORING_INCLUDE }),
+    loadStudentContext(profile),
+  ]);
 
-  const recommended = allOpps
-    .map((opp) => {
-      const match = calculateMatch(profile, opp);
+  // Same ranking as everywhere else: avoid rules first, then fit + growth
+  const recommended = (ctx ? rankListings(ctx, allOpps) : [])
+    .slice(0, 6)
+    .map(({ scored, ...opp }) => {
       let distance: number | null = null;
       if (!opp.isRemote && profile.zipCode && opp.zipCode) {
         const s = getCoordsFromZip(profile.zipCode);
@@ -65,14 +62,12 @@ export default async function StudentDashboard() {
       }
       return {
         ...opp,
-        matchScore: match.score,
-        matchReasons: match.reasons,
+        matchScore: scored.score,
+        matchReasons: scored.reasons,
         distance,
         categories: opp.categories.map((c) => c.category.name),
       };
-    })
-    .sort((a, b) => b.matchScore - a.matchScore)
-    .slice(0, 6);
+    });
 
   const totalHours = profile.volunteerHours.reduce((sum, h) => sum + h.hours, 0);
   const pendingApps = profile.applications.filter(

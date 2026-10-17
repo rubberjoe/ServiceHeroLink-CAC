@@ -152,6 +152,27 @@ async function main() {
     }
   }
 
+  // Data fixes + the AI pipeline. Each step is safe to repeat and never fails the deploy.
+  //  - remove "[DEMO SEED]" from text people see, merge duplicate category names
+  //  - tag every listing with the career skills it builds (AI when ANTHROPIC_API_KEY is set,
+  //    keyword rules otherwise; keyword-only listings are upgraded once the key is added)
+  //  - embed listings for meaning-based matching (also downloads the model into .models/)
+  const steps: [string, () => Promise<unknown>][] = [
+    ["Remove demo markers", async () => (await import("../src/lib/data-cleanup")).removeDemoMarkers()],
+    ["Merge duplicate categories", async () => (await import("../src/lib/data-cleanup")).canonicalizeCategories()],
+    ["Tag listing skills", async () => (await import("../src/lib/skill-tagger")).tagAllListings()],
+    ["Embed listings", async () => (await import("../src/lib/embeddings")).embedAllListings()],
+  ];
+  for (const [label, step] of steps) {
+    try {
+      const t0 = Date.now();
+      const r = await step();
+      console.log(`[db-deploy] ${label}: ${JSON.stringify(r)} (${Math.round((Date.now() - t0) / 1000)}s)`);
+    } catch (e) {
+      console.warn(`[db-deploy] ${label} failed (deploy continues):`, e);
+    }
+  }
+
   // Opt-in: demo students (name@student.edu / CHANGE_ME_student). Set SEED_DEMO_STUDENTS=true to run.
   if (process.env.SEED_DEMO_STUDENTS === "true") {
     try {

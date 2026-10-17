@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
-import { INTERESTS, SKILLS, CATEGORIES, DAYS_OF_WEEK, TIME_SLOTS } from "@/lib/utils";
+import { INTERESTS, SKILLS, DAYS_OF_WEEK } from "@/lib/utils";
+import { canonicalCauses } from "@/lib/causes";
+import { CAREER_SKILLS, SKILL_BLURBS } from "@/lib/skills";
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
@@ -12,6 +14,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [avoidChips, setAvoidChips] = useState<string[]>([]);
   const [form, setForm] = useState({
     name: "",
     age: 16,
@@ -22,6 +25,8 @@ export default function ProfilePage() {
     skills: [] as string[],
     preferredCategories: [] as string[],
     availableDays: [] as string[],
+    goalSkills: [] as string[],
+    avoidText: "",
   });
 
   useEffect(() => {
@@ -43,11 +48,15 @@ export default function ProfilePage() {
             zipCode: data.zipCode || "",
             travelDistance: data.travelDistance || 15,
             bio: data.bio || "",
-            interests: data.interests || [],
+            // Older profiles may use retired names ("Arts", "Sports"); show them as today's causes
+            interests: canonicalCauses([...(data.interests || []), ...(data.preferredCategories || [])]),
             skills: data.skills || [],
-            preferredCategories: data.preferredCategories || [],
+            preferredCategories: [],
             availableDays: data.availableDays || [],
+            goalSkills: data.goalSkills || [],
+            avoidText: data.avoidText || "",
           });
+          setAvoidChips(data.avoidRules || []);
         }
         setLoading(false);
       })
@@ -65,10 +74,15 @@ export default function ProfilePage() {
     const res = await fetch("/api/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      // Interests and preferred categories are one list now
+      body: JSON.stringify({ ...form, preferredCategories: form.interests }),
     });
     setSaving(false);
-    if (res.ok) setSuccess(true);
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setAvoidChips(d.avoidRules || []);
+      setSuccess(true);
+    }
   }
 
   if (loading || status === "loading") {
@@ -203,28 +217,61 @@ export default function ProfilePage() {
           </div>
 
           <div className="card space-y-4 p-6">
-            <h2 className="font-semibold text-slate-900">Preferred Categories</h2>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      preferredCategories: toggle(form.preferredCategories, c),
-                    })
-                  }
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                    form.preferredCategories.includes(c)
-                      ? "bg-brand-600 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+            <div>
+              <h2 className="font-semibold text-slate-900">Skills I want to build</h2>
+              <p className="text-sm text-slate-500">
+                Pick 2 or 3. Your matches will favor opportunities that grow these skills, and you can track them on{" "}
+                <a href="/growth" className="text-brand-700 underline">Skill Growth</a>.
+              </p>
             </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {CAREER_SKILLS.map((s) => {
+                const on = form.goalSkills.includes(s);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={on}
+                    disabled={!on && form.goalSkills.length >= 3}
+                    onClick={() => setForm({ ...form, goalSkills: toggle(form.goalSkills, s) })}
+                    className={`rounded-xl border px-3 py-2 text-left text-sm transition disabled:opacity-40 ${
+                      on ? "border-brand-600 bg-brand-50" : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <span className="font-medium text-slate-900">{on ? "✓ " : ""}{s}</span>
+                    <span className="block text-xs text-slate-500">{SKILL_BLURBS[s]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="card space-y-3 p-6">
+            <div>
+              <h2 className="font-semibold text-slate-900">Anything you want to avoid?</h2>
+              <p className="text-sm text-slate-500">
+                Say it in your own words, like &quot;allergic to cats, nothing before 9, not on Sundays&quot;. Listings that break these rules
+                are never shown to you.
+              </p>
+            </div>
+            <textarea
+              className="input min-h-[70px]"
+              maxLength={500}
+              value={form.avoidText}
+              onChange={(e) => setForm({ ...form, avoidText: e.target.value })}
+              placeholder="e.g. I can't do mornings and I'm scared of dogs"
+            />
+            {avoidChips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-sm">
+                <span className="text-slate-500">We&apos;ll hide:</span>
+                {avoidChips.map((c) => (
+                  <span key={c} className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-800 ring-1 ring-red-200">{c}</span>
+                ))}
+              </div>
+            )}
+            {form.avoidText.trim() && avoidChips.length === 0 && (
+              <p className="text-xs text-slate-500">Save to see the rules we understood.</p>
+            )}
           </div>
 
           <div className="card space-y-4 p-6">

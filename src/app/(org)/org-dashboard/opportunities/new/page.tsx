@@ -3,18 +3,42 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Camera } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { CATEGORIES, DAYS_OF_WEEK, SKILLS } from "@/lib/utils";
+
+/** Shrinks a photo in the browser so uploads stay small (longest side 1600px, JPEG). */
+function shrinkImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("Couldn't open that image"));
+    img.src = URL.createObjectURL(file);
+  });
+}
 
 export default function NewOpportunityPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [reading, setReading] = useState(false);
+  const [flyerNote, setFlyerNote] = useState<{ ok: boolean; warnings: string[]; text?: string } | null>(null);
+  const [held, setHeld] = useState<{ label: string; evidence: string }[] | null>(null);
   const [form, setForm] = useState({
     title: "",
     description: "",
     requirements: "",
+    address: "",
     city: "",
     state: "",
     zipCode: "",
@@ -67,7 +91,55 @@ export default function NewOpportunityPage() {
       setError(data.error || "Failed to create");
       return;
     }
+    // Flagged by the safety check: tell the organization instead of silently not posting
+    if (data.pendingReview) {
+      setHeld(data.safetyFlags || []);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     router.push("/org-dashboard");
+  }
+
+  async function readFlyer(file: File | undefined) {
+    if (!file) return;
+    setReading(true);
+    setFlyerNote(null);
+    try {
+      const image = await shrinkImage(file);
+      const res = await fetch("/api/opportunities/from-flyer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setFlyerNote({ ok: false, warnings: [], text: d.error || "Couldn't read that flyer." });
+        return;
+      }
+      const f = d.fields;
+      setForm((prev) => ({
+        ...prev,
+        title: f.title || prev.title,
+        description: f.description || prev.description,
+        requirements: f.requirements || prev.requirements,
+        address: f.address || prev.address,
+        city: f.city || prev.city,
+        state: f.state || prev.state,
+        zipCode: f.zipCode || prev.zipCode,
+        startDate: f.startDate || prev.startDate,
+        startTime: f.startTime || prev.startTime,
+        endTime: f.endTime || prev.endTime,
+        daysOfWeek: f.daysOfWeek?.length ? f.daysOfWeek : prev.daysOfWeek,
+        minAge: f.minAge ?? prev.minAge,
+        maxAge: f.maxAge != null ? String(f.maxAge) : prev.maxAge,
+        categories: f.categories?.length ? f.categories : prev.categories,
+      }));
+      setFlyerNote({ ok: true, warnings: d.warnings || [] });
+    } catch {
+      setFlyerNote({ ok: false, warnings: [], text: "Couldn't read that flyer." });
+    } finally {
+      setReading(false);
+    }
   }
 
   return (
@@ -77,7 +149,45 @@ export default function NewOpportunityPage() {
         <h1 className="text-2xl font-bold text-slate-900">
           Create Opportunity
         </h1>
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+        {held && (
+          <div role="status" className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Your listing was saved and is waiting for a quick safety review.</p>
+            <p className="mt-1">
+              Because students as young as 13 use ServiceHeroLink, listings that might ask for money or personal details, or
+              that may not be safe for minors, are checked by a person before they go live. We noticed:
+            </p>
+            <ul className="mt-2 list-disc pl-5">
+              {held.map((f, i) => (
+                <li key={i}>{f.label}: &ldquo;{f.evidence}&rdquo;</li>
+              ))}
+            </ul>
+            <Link href="/org-dashboard" className="mt-3 inline-block font-medium underline">Back to dashboard</Link>
+          </div>
+        )}
+
+        <section className="mt-6 rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white p-4">
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+            <Camera className="h-5 w-5 text-brand-600" aria-hidden="true" /> Have a paper flyer? Snap it.
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">We&apos;ll read the photo and fill in the form below. Check everything before you post.</p>
+          <label className="btn-secondary mt-3 inline-flex cursor-pointer items-center gap-2">
+            {reading ? "Reading flyer…" : "Take or choose a photo"}
+            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={reading}
+              onChange={(e) => { readFlyer(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          {flyerNote && (
+            <div role="status" className={`mt-3 text-sm ${flyerNote.ok ? "text-brand-800" : "text-red-700"}`}>
+              {flyerNote.ok ? "Filled in from your flyer. Please check every field." : flyerNote.text}
+              {flyerNote.warnings.length > 0 && (
+                <ul className="mt-1 list-disc pl-5 text-amber-800">
+                  {flyerNote.warnings.map((w) => <li key={w}>{w}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
+        </section>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
           {error && (
             <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
@@ -122,6 +232,15 @@ export default function NewOpportunityPage() {
 
           <div className="card space-y-4 p-6">
             <h2 className="font-semibold">Location & Schedule</h2>
+            <div>
+              <label className="label" htmlFor="address">Street address (a public place)</label>
+              <input
+                id="address"
+                className="input"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+            </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="label" htmlFor="city">City</label>

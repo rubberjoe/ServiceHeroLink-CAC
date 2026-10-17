@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { canonicalCause, canonicalCauses } from "@/lib/causes";
 import orgsData from "../../prisma/data/dupage-orgs.json";
 
 /**
@@ -51,7 +52,9 @@ type Org = {
   sourceNote: string;
 };
 
-const withMarker = (t: string) => (t.includes(DEMO_MARKER) ? t : `${DEMO_MARKER} ${t}`);
+// The listings are real, so visible text carries no marker. Where each one came from is
+// recorded in the admin-only verification notes below.
+const clean = (t: string) => t.replace(/\[DEMO SEED\]\s*/g, "").trim();
 
 function slugify(name: string) {
   return (
@@ -75,15 +78,16 @@ async function uniqueSlug(name: string) {
 }
 
 async function ensureCategory(name: string) {
-  const found = await prisma.category.findUnique({ where: { name } });
+  const canon = canonicalCause(name);
+  const found = await prisma.category.findUnique({ where: { name: canon } });
   if (found) return found.id;
-  return (await prisma.category.create({ data: { name, description: `${DEMO_MARKER} category` } })).id;
+  return (await prisma.category.create({ data: { name: canon } })).id;
 }
 
 async function ensureSkill(name: string) {
   const found = await prisma.skill.findUnique({ where: { name } });
   if (found) return found.id;
-  return (await prisma.skill.create({ data: { name, description: `${DEMO_MARKER} skill` } })).id;
+  return (await prisma.skill.create({ data: { name } })).id;
 }
 
 export async function importDupageOrgs() {
@@ -102,7 +106,7 @@ export async function importDupageOrgs() {
     const email = `seed+${slug}@${DEMO_DOMAIN}`;
     // Random, never-shown password: these are unclaimed public listings, not real logins.
     const password = randomBytes(24).toString("hex");
-    const description = withMarker(org.description);
+    const description = clean(org.description);
 
     const user = await prisma.user.create({
       data: {
@@ -126,7 +130,7 @@ export async function importDupageOrgs() {
             zipCode: org.zipCode,
             latitude: org.latitude ?? null,
             longitude: org.longitude ?? null,
-            causes: JSON.stringify([...org.causes, "DEMO_SEED"]),
+            causes: JSON.stringify(canonicalCauses(org.causes)),
             orgType: org.orgType || "NONPROFIT",
             verificationStatus: "PENDING", // listed from public information; not yet verified
           },
@@ -164,8 +168,8 @@ export async function importDupageOrgs() {
         data: {
           organizationId,
           title: opp.title,
-          description: `${withMarker(opp.description)}\n\nSource (public): ${opp.sourceUrl}`,
-          requirements: opp.requirements ? `${opp.requirements}\n${DEMO_MARKER}` : DEMO_MARKER,
+          description: `${clean(opp.description)}\n\nSource (public): ${opp.sourceUrl}`,
+          requirements: opp.requirements ? clean(opp.requirements) : null,
           city: opp.city,
           state: opp.state,
           zipCode: opp.zipCode || org.zipCode,

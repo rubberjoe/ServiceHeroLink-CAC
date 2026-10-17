@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod/v4";
 import { DAYS, TIMES } from "@/lib/causes";
+import { aiEnabled, askClaude, redactForAI } from "@/lib/ai";
+import { CAREER_SKILLS, cleanGoalSkills, type CareerSkill } from "@/lib/skills";
 
 export type ParsedProfile = {
   age: number | null;
@@ -12,16 +12,18 @@ export type ParsedProfile = {
   times: string[];
   travel: number | null;
   summary: string;
+  goalSkills: CareerSkill[];
   source: "ai" | "keywords";
 };
 
 /**
  * Turns "I'm 16, love animals, free Saturday mornings near 60187" into profile fields.
  * Uses Claude when ANTHROPIC_API_KEY is set; otherwise a simple keyword reader, so the
- * feature still works in a demo with no key.
+ * feature still works in a demo with no key. The ZIP code is always read by our own code
+ * and removed before the text goes to the AI.
  */
 export async function profileFromText(text: string, categories: string[], skills: string[]): Promise<ParsedProfile> {
-  if (process.env.ANTHROPIC_API_KEY) {
+  if (aiEnabled()) {
     try {
       return await withClaude(text, categories, skills);
     } catch (err) {
@@ -34,38 +36,34 @@ export async function profileFromText(text: string, categories: string[], skills
 async function withClaude(text: string, categories: string[], skills: string[]): Promise<ParsedProfile> {
   const Schema = z.object({
     age: z.number().int().nullable().describe("Age in years if stated, else null"),
-    zipCode: z.string().nullable().describe("5-digit US ZIP code if stated, else null"),
     interests: z.array(z.string()).describe("Causes from the allowed list that fit what they care about"),
     skills: z.array(z.string()).describe("Skills from the allowed list they clearly have"),
     days: z.array(z.enum(DAYS as [string, ...string[]])).describe("Days they said they are free; weekends = Saturday and Sunday"),
     times: z.array(z.enum(TIMES)).describe("Parts of the day they are free"),
     travel: z.number().int().nullable().describe("How many miles they will travel if stated or clearly implied, else null"),
+    goalSkills: z
+      .array(z.enum(CAREER_SKILLS))
+      .describe("Career skills they say they want to get better at or build (not ones they already have); empty if not said"),
     summary: z.string().describe("One friendly sentence, addressed to the student, saying what you understood"),
   });
 
-  const client = new Anthropic();
-  const res = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
-    max_tokens: 2000,
-    output_config: { effort: "low", format: betaZodOutputFormat(Schema) },
-    // If the main model declines, the API retries on a fallback model instead of failing.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    system:
-      "You fill in a volunteer-matching profile for a high-school student from their own description. " +
-      "Only use the allowed values. Leave a field empty or null when the student did not say it; never guess an age or ZIP code.\n" +
+  const p = await askClaude(
+    Schema,
+    "You fill in a volunteer-matching profile for a high-school student from their own description. " +
+      "Only use the allowed values. Leave a field empty or null when the student did not say it; never guess an age. " +
+      "Location details were removed for privacy; ignore placeholders like [zip].\n" +
       `Allowed causes: ${categories.join(", ")}\nAllowed skills: ${skills.join(", ")}`,
-    messages: [{ role: "user", content: text }],
-  });
-  const p = res.stop_reason === "refusal" ? null : res.parsed_output;
-  if (!p) throw new Error(`No parsed output (stop_reason: ${res.stop_reason})`);
+    redactForAI(text),
+    { maxTokens: 2000 }
+  );
   const pick = (allowed: string[], got: string[]) => allowed.filter((a) => got.some((g) => g.toLowerCase() === a.toLowerCase()));
   return {
     ...p,
     interests: pick(categories, p.interests),
     skills: pick(skills, p.skills),
     age: p.age != null && p.age >= 10 && p.age <= 100 ? p.age : null,
-    zipCode: p.zipCode && /^\d{5}$/.test(p.zipCode) ? p.zipCode : null,
+    zipCode: /\b(\d{5})\b/.exec(text)?.[1] ?? null,
+    goalSkills: cleanGoalSkills(p.goalSkills),
     travel: p.travel != null ? Math.min(50, Math.max(1, p.travel)) : null,
     source: "ai",
   };
@@ -82,8 +80,9 @@ const CAUSE_WORDS: Record<string, string[]> = {
   "senior assistance": ["senior", "elderly", "older", "grandparent", "nursing home"],
   "arts & culture": ["art", "music", "museum", "paint", "theater", "draw"],
   history: ["history", "museum", "historic"],
-  recreation: ["sport", "soccer", "basketball", "recreation", "game"],
-  sports: ["sport", "soccer", "basketball", "baseball", "coach"],
+  "sports & recreation": ["sport", "soccer", "basketball", "baseball", "coach", "recreation", "game"],
+  stem: ["stem", "science", "coding", "robot", "engineer", "computer"],
+  housing: ["housing", "habitat", "build homes", "homeless"],
   veterans: ["veteran", "military"],
   "disability services": ["disab", "special needs", "accessib"],
   "community service": ["community", "neighbor", "help out"],
@@ -128,6 +127,27 @@ function withKeywords(text: string, categories: string[], skills: string[]): Par
     times,
     travel: Number.isFinite(travel) ? Math.min(50, Math.max(1, travel)) : null,
     summary: bits.length ? `Got it: ${bits.join(" and ")}.` : "I couldn't pick much out of that. Try mentioning causes you like and the days you're free.",
+    goalSkills: keywordGoals(t),
     source: "keywords",
   };
+}
+
+// "I want to get better at public speaking" → Communication. Only counts after a wanting phrase.
+const GOAL_WORDS: [CareerSkill, string[]][] = [
+  ["Communication", ["public speaking", "speaking", "talking to people", "communicat"]],
+  ["Leadership", ["lead", "in charge"]],
+  ["Teamwork", ["teamwork", "working with others", "team"]],
+  ["Technology", ["tech", "coding", "computer"]],
+  ["Critical thinking", ["problem solving", "problem-solving", "critical thinking", "decision"]],
+  ["Professionalism", ["responsib", "on time", "professional", "time management"]],
+  ["Equity & inclusion", ["inclusion", "different backgrounds", "diversity"]],
+  ["Career & self-development", ["career", "figure out what i want", "future job"]],
+];
+
+function keywordGoals(t: string): CareerSkill[] {
+  const m = /(want to|wanna|get better at|improve|learn|work on|practice)\s+([^.!?]*)/.exec(t);
+  if (!m) return [];
+  return GOAL_WORDS.filter(([, words]) => words.some((w) => m[2].includes(w)))
+    .map(([s]) => s)
+    .slice(0, 3);
 }

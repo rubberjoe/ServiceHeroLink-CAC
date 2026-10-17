@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { CAUSES } from "@/lib/causes";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -24,22 +25,10 @@ export function formatTime(time: string | null | undefined): string {
   return `${h12}:${m || "00"} ${ampm}`;
 }
 
-export const INTERESTS = [
-  "STEM",
-  "Animals",
-  "Sports",
-  "Environment",
-  "Education",
-  "Food Assistance",
-  "Senior Assistance",
-  "Community Service",
-  "Arts",
-  "Healthcare",
-  "Technology",
-  "Youth Mentoring",
-  "Library",
-  "Music",
-];
+// Interests, listing categories and filters all share the one canonical cause list,
+// so a filter value always matches what is stored on listings.
+export const INTERESTS = CAUSES;
+export const CATEGORIES = CAUSES;
 
 export const SKILLS = [
   "Tutoring",
@@ -64,21 +53,6 @@ export const SKILLS = [
   "Translation",
 ];
 
-export const CATEGORIES = [
-  "STEM",
-  "Education",
-  "Environment",
-  "Animals",
-  "Food & Hunger",
-  "Seniors",
-  "Youth & Children",
-  "Arts & Culture",
-  "Health & Wellness",
-  "Community Development",
-  "Sports & Recreation",
-  "Disaster Relief",
-];
-
 export const DAYS_OF_WEEK = [
   "Monday",
   "Tuesday",
@@ -97,3 +71,16 @@ export const TIME_SLOTS = ["morning", "afternoon", "evening"];
  * Update this each April when the new figure comes out.
  */
 export const VOLUNTEER_HOUR_VALUE = 36.14;
+
+const DEMO_MARKER = /\[DEMO SEED\]\s*/g;
+
+/**
+ * Imported listings carry a "[DEMO SEED]" marker so the importer can recognize its own rows.
+ * The listings themselves are real, so the marker is never shown to people.
+ */
+export function stripDemoMarker(text: string): string;
+export function stripDemoMarker(text: string | null | undefined): string | null;
+export function stripDemoMarker(text: string | null | undefined): string | null {
+  if (text == null) return null;
+  return text.replace(DEMO_MARKER, "").trim();
+}

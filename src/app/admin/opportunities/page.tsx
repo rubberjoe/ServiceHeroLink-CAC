@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { FLAG_LABELS, type FlagType } from "@/lib/safety-flags";
 
 export default function AdminOpportunitiesPage() {
   const { data: session, status } = useSession();
@@ -56,6 +57,7 @@ export default function AdminOpportunitiesPage() {
           onChange={(e) => setFilter(e.target.value)}
         >
           <option value="">All statuses</option>
+          <option value="PENDING_REVIEW">Waiting for safety review</option>
           <option value="OPEN">Open</option>
           <option value="CLOSED">Closed</option>
           <option value="DRAFT">Draft</option>
@@ -93,6 +95,15 @@ export default function AdminOpportunitiesPage() {
                     Remove
                   </button>
                 )}
+                {o.status === "PENDING_REVIEW" && (
+                  <button
+                    type="button"
+                    onClick={() => setStatus(o.id, "OPEN")}
+                    className="rounded bg-brand-800 px-2 py-1 text-xs"
+                  >
+                    Approve &amp; post
+                  </button>
+                )}
                 {o.status === "REMOVED" && (
                   <button
                     type="button"
@@ -113,6 +124,19 @@ export default function AdminOpportunitiesPage() {
                 )}
               </div>
             </div>
+            {o.safetyFlags && (() => {
+              let flags: { type: FlagType; evidence: string; why: string; by: string }[] = [];
+              try { flags = JSON.parse(o.safetyFlags); } catch {}
+              return flags.length > 0 ? (
+                <ul className="mt-3 space-y-1 rounded-lg border border-amber-800 bg-amber-950/40 p-3 text-xs text-amber-200">
+                  {flags.map((f, i) => (
+                    <li key={i}>
+                      <strong>{FLAG_LABELS[f.type] ?? f.type}</strong> ({f.by === "ai" ? "AI" : "rules"}): &ldquo;{f.evidence}&rdquo; — {f.why}
+                    </li>
+                  ))}
+                </ul>
+              ) : null;
+            })()}
           </div>
         ))}
         {items.length === 0 && (

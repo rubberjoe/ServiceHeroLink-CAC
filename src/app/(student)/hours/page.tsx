@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Confetti } from "@/components/Confetti";
 import { Printer, Share2 } from "lucide-react";
+import { SkillRadar, balanceLabel } from "@/components/SkillRadar";
+import { GOAL_HOURS } from "@/lib/skills";
 
 type Row = { id: string; date: string; organization: string; opportunity: string; shift: string; hours: number };
 type Badge = { name: string; earned: boolean };
@@ -42,6 +44,9 @@ export default function HoursPage() {
   const [streak, setStreak] = useState(0);
   const [matches, setMatches] = useState<Match[]>([]);
   const [celebrate, setCelebrate] = useState<string[]>([]);
+  const [skillHours, setSkillHours] = useState<Record<string, number>>({});
+  const [balanceScore, setBalanceScore] = useState(0);
+  const [goalSkills, setGoalSkills] = useState<string[]>([]);
   const shown = useCountUp(total);
   const [goal, setGoal] = useState(40);
   const [due, setDue] = useState("");
@@ -66,6 +71,9 @@ export default function HoursPage() {
         setItems(d.items || []);
         setTotal(d.totalHours || 0);
         setStreak(d.streakWeeks || 0);
+        setSkillHours(d.skillHours || {});
+        setBalanceScore(d.balance || 0);
+        setGoalSkills(d.goalSkills || []);
         const b: Badge[] = d.badges || [];
         setBadges(b);
         // Celebrate badges earned since the last visit (the first visit just records a baseline)
@@ -125,7 +133,7 @@ export default function HoursPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">My Volunteer Hours</h1>
-            <p className="mt-1 text-slate-600">Hours from shifts your organization marked completed.</p>
+            <p className="mt-1 text-slate-600">Hours your organizations confirmed: completed shifts and hours they logged for you.</p>
           </div>
           <div className="flex gap-2 print:hidden">
             <button onClick={share} className="btn-secondary inline-flex items-center gap-2"><Share2 className="h-4 w-4" /> Share</button>
@@ -155,6 +163,43 @@ export default function HoursPage() {
           </div>
         </div>
 
+        <section className="mt-4 rounded-xl border border-slate-200 bg-white p-5 print:break-inside-avoid">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-semibold text-slate-900">Skills your hours built</h2>
+              <p className="text-sm text-slate-500">Each shift&apos;s hours are split across the career skills that listing builds.</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-slate-500">Skill balance</p>
+              <p className="text-3xl font-bold text-brand-700">{balanceScore}<span className="text-base font-medium text-slate-400">/100</span></p>
+            </div>
+          </div>
+          <div className="mt-2 flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+            <SkillRadar hours={skillHours} goals={goalSkills} />
+            <div className="w-full space-y-3 text-sm">
+              <p className="text-slate-700">{balanceLabel(balanceScore, total)}</p>
+              {goalSkills.length > 0 ? (
+                goalSkills.map((g) => {
+                  const h = skillHours[g] ?? 0;
+                  return (
+                    <div key={g}>
+                      <div className="flex justify-between"><span className="font-medium text-slate-800">★ {g}</span><span className="text-slate-500">{h} / {GOAL_HOURS} h</span></div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-brand-600 transition-all duration-700" style={{ width: `${Math.min(100, (h / GOAL_HOURS) * 100)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-slate-500">
+                  <Link href="/profile" className="font-medium text-brand-700 underline">Pick 2–3 skills you want to build</Link> and we&apos;ll track them here.
+                </p>
+              )}
+              <p className="text-xs text-slate-400">Balance is 0 when every hour builds one skill and 100 when hours are spread evenly across all 8.</p>
+            </div>
+          </div>
+        </section>
+
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-5 print:hidden">
           <h2 className="font-semibold text-slate-900">Your volunteer requirement</h2>
           <p className="text-sm text-slate-500">Need hours for school, a scholarship, or an honor society? Set it once and we&apos;ll show your pace.</p>
@@ -179,6 +224,7 @@ export default function HoursPage() {
         </div>
         <div className="mt-3 flex gap-4 text-sm print:hidden">
           <Link className="font-medium text-brand-700 underline" href="/certificate">Make a certificate</Link>
+          <Link className="font-medium text-brand-700 underline" href="/growth">Track the skills you&apos;re building</Link>
           <a className="font-medium text-brand-700 underline" href="/api/student/calendar">Add upcoming shifts to my calendar (.ics)</a>
         </div>
 

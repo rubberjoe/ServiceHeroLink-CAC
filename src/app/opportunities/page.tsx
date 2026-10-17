@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { OpportunityCard } from "@/components/OpportunityCard";
 import { CATEGORIES, DAYS_OF_WEEK } from "@/lib/utils";
@@ -34,6 +35,7 @@ export default function OpportunitiesPage() {
   const [sort, setSort] = useState("match");
   const [maxDistance, setMaxDistance] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [hidden, setHidden] = useState(0);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -45,7 +47,10 @@ export default function OpportunitiesPage() {
 
     setLoading(true);
     fetch(`/api/opportunities?${params}`)
-      .then((r) => r.json())
+      .then((r) => {
+        setHidden(Number(r.headers.get("X-Hidden-By-Avoid") || 0));
+        return r.json();
+      })
       .then((data) => {
         setOpps(Array.isArray(data) ? data : []);
         setLoading(false);
@@ -142,6 +147,13 @@ export default function OpportunitiesPage() {
             </div>
           )}
         </div>
+
+        {!loading && hidden > 0 && (
+          <p className="mb-4 text-sm text-slate-500">
+            {hidden} listing{hidden === 1 ? " is" : "s are"} hidden because of what you asked to avoid.{" "}
+            <Link href="/profile" className="font-medium text-brand-700 underline">Change that</Link>
+          </p>
+        )}
 
         {loading ? (
           <div className="py-20 text-center text-slate-500">Loading opportunities...</div>
