@@ -16,6 +16,8 @@ export async function GET() {
     },
     include: {
       role: true,
+      rating: { select: { positive: true, tags: true } },
+      thankYou: { select: { message: true, createdAt: true } },
       shift: {
         include: {
           opportunity: {

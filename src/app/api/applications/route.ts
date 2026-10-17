@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateMatch } from "@/lib/matching";
+import { DEMO_STATUS, isDemoEmail } from "@/lib/demo";
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,6 +15,13 @@ export async function POST(req: NextRequest) {
     const { opportunityId, answers, message } = await req.json();
     if (!opportunityId) {
       return NextResponse.json({ error: "Missing opportunityId" }, { status: 400 });
+    }
+    // Demo accounts can look around but never message real organizations
+    if (isDemoEmail(session.user.email)) {
+      const target = await prisma.volunteerOpportunity.findUnique({ where: { id: opportunityId }, select: { status: true } });
+      if (target?.status !== DEMO_STATUS) {
+        return NextResponse.json({ error: "This is a demo account, so it can't contact real organizations. Sign up free to apply!" }, { status: 403 });
+      }
     }
 
     const existing = await prisma.application.findUnique({

@@ -26,6 +26,7 @@ model User {
   auditLogs      AuditLog[]
   adminNotes     AdminNote[]
   notifications  AdminNotification[]
+  pushSubscriptions PushSubscription[]
 }
 
 model Account {
@@ -70,6 +71,13 @@ model StudentProfile {
   skills          String?
   preferredCategories String?
   totalHours      Float    @default(0)
+  school          String?
+  leaderboardOptIn Boolean @default(false)
+  hourGoal        Float?    // e.g. 40 for a graduation requirement
+  hourGoalLabel   String?   // "NHS", "Graduation", …
+  hourGoalDue     DateTime?
+  recordToken     String?   @unique // counselor/parent read-only link; null = no link
+  urgentAlerts    Boolean  @default(true) // "help needed now" alerts
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -78,6 +86,10 @@ model StudentProfile {
   savedOpportunities SavedOpportunity[]
   volunteerHours  VolunteerHour[]
   shiftAssignments ShiftAssignment[]
+  waitlistEntries ShiftWaitlist[]
+  skips           OpportunitySkip[]
+  shiftRatings    ShiftRating[]
+  thankYouNotes   ThankYouNote[]
 }
 
 model Organization {
@@ -117,6 +129,8 @@ model Organization {
   verifications OrganizationVerification[]
   reports       Report[]
   adminNotes    AdminNote[]
+  shiftRatings  ShiftRating[]
+  thankYouNotes ThankYouNote[]
 
   @@index([verificationStatus])
   @@index([name])
@@ -216,6 +230,7 @@ model VolunteerOpportunity {
   volunteerHours  VolunteerHour[]
   reports         Report[]
   shifts          Shift[]
+  skippedBy       OpportunitySkip[]
 
   @@index([organizationId])
   @@index([status])
@@ -360,12 +375,14 @@ model Shift {
   description    String?
   capacity       Int?     // optional overall shift capacity
   status         String   @default("OPEN") // OPEN | CANCELLED | COMPLETED
+  urgentAlertAt  DateTime? // "help needed now" alert already sent
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   opportunity    VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
   roles          ShiftRole[]
   assignments    ShiftAssignment[]
+  waitlist       ShiftWaitlist[]
 
   @@index([opportunityId])
   @@index([date])
@@ -383,6 +400,7 @@ model ShiftRole {
 
   shift       Shift             @relation(fields: [shiftId], references: [id], onDelete: Cascade)
   assignments ShiftAssignment[]
+  waitlist    ShiftWaitlist[]
 
   @@index([shiftId])
 }
@@ -394,16 +412,98 @@ model ShiftAssignment {
   studentId   String   // StudentProfile.id
   status      String   @default("ASSIGNED") // ASSIGNED | CONFIRMED | COMPLETED | CANCELLED
   notes       String?
+  remindedDayAt  DateTime? // 24-hour reminder sent
+  remindedHourAt DateTime? // 2-hour reminder sent
   assignedAt  DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   shift       Shift          @relation(fields: [shiftId], references: [id], onDelete: Cascade)
   role        ShiftRole      @relation(fields: [roleId], references: [id], onDelete: Cascade)
   student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  rating      ShiftRating?
+  thankYou    ThankYouNote?
 
   @@unique([shiftId, roleId, studentId])
   @@index([shiftId])
   @@index([roleId])
   @@index([studentId])
   @@index([status])
+}
+
+
+// ─── Engagement (additive) ──────────────────────────────────────────────────
+
+// Browser push endpoint for one device (Web Push / VAPID).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// First in line gets promoted automatically when someone on the role cancels.
+model ShiftWaitlist {
+  id        String   @id @default(cuid())
+  shiftId   String
+  roleId    String
+  studentId String
+  createdAt DateTime @default(now())
+
+  shift   Shift          @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  role    ShiftRole      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, roleId, studentId])
+  @@index([shiftId, roleId, createdAt])
+}
+
+// "Not for me" swipes, so Discover doesn't show them again on any device.
+model OpportunitySkip {
+  studentId     String
+  opportunityId String
+  createdAt     DateTime @default(now())
+
+  student     StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  opportunity VolunteerOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, opportunityId])
+}
+
+// A student's quick review of a completed shift.
+model ShiftRating {
+  id             String   @id @default(cuid())
+  assignmentId   String   @unique
+  studentId      String
+  organizationId String
+  positive       Boolean
+  tags           String?  // JSON array of tag keys
+  createdAt      DateTime @default(now())
+
+  assignment   ShiftAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+// An organization's thank-you to a volunteer after a completed shift.
+model ThankYouNote {
+  id             String   @id @default(cuid())
+  assignmentId   String   @unique
+  studentId      String
+  organizationId String
+  message        String
+  createdAt      DateTime @default(now())
+
+  assignment   ShiftAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      StudentProfile  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
 }

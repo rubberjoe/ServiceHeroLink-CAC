@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ratingSummary } from "@/lib/ratings";
 import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
 
 export async function GET(
@@ -89,6 +90,7 @@ export async function GET(
         phone: opp.organization.phone,
         city: opp.organization.city,
         state: opp.organization.state,
+        ratings: await ratingSummary(opp.organization.id),
       },
       city: opp.city,
       state: opp.state,

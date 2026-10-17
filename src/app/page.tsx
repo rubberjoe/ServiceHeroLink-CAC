@@ -4,6 +4,7 @@ import { HeroSlideshow } from "@/components/HeroSlideshow";
 import { HeroStats } from "@/components/HeroStats";
 import { ImpactMap } from "@/components/ImpactMap";
 import { InstallButton } from "@/components/InstallButton";
+import { DemoButtons } from "@/components/DemoButtons";
 import { Reveal } from "@/components/Reveal";
 import { STORIES, storyHours } from "@/lib/student-stories";
 
@@ -98,6 +99,7 @@ export default function HomePage() {
               >
                 Browse opportunities
               </Link>
+              <DemoButtons variant="hero" />
               <InstallButton
                 label="Install now"
                 className="justify-center rounded-lg border border-white/30 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20"

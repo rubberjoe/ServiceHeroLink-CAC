@@ -30,6 +30,7 @@ export default function OrgSchedulePage() {
     shiftId: string;
     roleId: string;
     opportunityId: string;
+    waitlist?: boolean;
   } | null>(null);
   const [eligible, setEligible] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,8 +111,8 @@ export default function OrgSchedulePage() {
     load();
   }
 
-  async function openAssign(shiftId: string, roleId: string, opportunityId: string) {
-    setAssign({ shiftId, roleId, opportunityId });
+  async function openAssign(shiftId: string, roleId: string, opportunityId: string, waitlist = false) {
+    setAssign({ shiftId, roleId, opportunityId, waitlist });
     const res = await fetch(
       `/api/shifts/eligible?opportunityId=${opportunityId}`
     );
@@ -129,6 +130,7 @@ export default function OrgSchedulePage() {
         shiftId: assign.shiftId,
         roleId: assign.roleId,
         studentId,
+        waitlist: !!assign.waitlist,
       }),
     });
     const data = await res.json();
@@ -136,7 +138,7 @@ export default function OrgSchedulePage() {
       setMsg(data.error || "Assignment failed");
       return;
     }
-    setMsg("Volunteer assigned");
+    setMsg(data.waitlisted ? "Added to the waitlist. They'll get the next open spot automatically." : "Volunteer assigned");
     setAssign(null);
     load();
   }
@@ -428,7 +430,7 @@ export default function OrgSchedulePage() {
                               {full ? " FULL" : ""}
                             </span>
                           </span>
-                          {!full && (
+                          {!full ? (
                             <button
                               type="button"
                               className="text-sm font-medium text-brand-700"
@@ -441,6 +443,21 @@ export default function OrgSchedulePage() {
                               }
                             >
                               Assign volunteer
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="text-sm font-medium text-amber-700"
+                              onClick={() =>
+                                openAssign(
+                                  s.id,
+                                  role.id,
+                                  s.opportunityId || s.opportunity?.id,
+                                  true
+                                )
+                              }
+                            >
+                              Add to waitlist
                             </button>
                           )}
                         </div>
@@ -468,6 +485,11 @@ export default function OrgSchedulePage() {
                           {assigned.length === 0 && (
                             <li className="text-slate-400">Open</li>
                           )}
+                          {role.waitlist?.length > 0 && (
+                            <li className="text-xs text-amber-700">
+                              Waitlist: {role.waitlist.map((w: any) => w.student?.user?.name || "Volunteer").join(", ")}
+                            </li>
+                          )}
                         </ul>
                       </li>
                     );
@@ -483,8 +505,13 @@ export default function OrgSchedulePage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
             <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
               <h3 className="font-semibold text-slate-900">
-                Assign volunteer
+                {assign.waitlist ? "Add to waitlist" : "Assign volunteer"}
               </h3>
+              {assign.waitlist && (
+                <p className="mt-1 text-sm text-amber-700">
+                  This role is full. The first person in line gets the next spot automatically and is notified.
+                </p>
+              )}
               <p className="mt-1 text-sm text-slate-500">
                 Only volunteers with an accepted application are listed.
               </p>
@@ -510,7 +537,7 @@ export default function OrgSchedulePage() {
                       className="btn-primary text-xs"
                       onClick={() => doAssign(v.studentId)}
                     >
-                      Assign
+                      {assign.waitlist ? "Add" : "Assign"}
                     </button>
                   </li>
                 ))}

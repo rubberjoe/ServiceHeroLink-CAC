@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { Navbar } from "@/components/Navbar";
 import { Confetti } from "@/components/Confetti";
 import { MatchRadar } from "@/components/MatchRadar";
+import { HelpNow } from "@/components/HelpNow";
 import { useT } from "@/lib/i18n";
 
 type Opp = {
@@ -31,11 +32,12 @@ export default function Discover() {
   useEffect(() => {
     let skipped: string[] = [];
     try { skipped = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]"); } catch {}
-    fetch("/api/opportunities")
+    // discover=1: the server hides what you skipped or applied to and ranks by match + what you've liked
+    fetch("/api/opportunities?discover=1")
       .then((r) => r.json())
       .then((d) => {
         const list: Opp[] = Array.isArray(d) ? d : d.opportunities || [];
-        setOpps(list.filter((o) => !skipped.includes(o.id)).sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0)));
+        setOpps(list.filter((o) => !skipped.includes(o.id)));
       })
       .catch(() => setOpps([]));
   }, []);
@@ -69,10 +71,14 @@ export default function Discover() {
   }
   function skip() {
     if (!cur) return;
-    try {
-      const s: string[] = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]");
-      localStorage.setItem(SKIP_KEY, JSON.stringify(s.concat(cur.id).slice(-200)));
-    } catch {}
+    if (data?.user?.studentProfileId) {
+      fetch("/api/discover/skip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ opportunityId: cur.id }) }).catch(() => {});
+    } else {
+      try {
+        const s: string[] = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]");
+        localStorage.setItem(SKIP_KEY, JSON.stringify(s.concat(cur.id).slice(-200)));
+      } catch {}
+    }
     next(t("msg_skip"));
   }
 
@@ -109,6 +115,7 @@ export default function Discover() {
       <main className="mx-auto max-w-md px-4 py-8">
         <h1 className="text-2xl font-bold text-slate-900">{hello}{first ? `, ${first}` : ""} 👋</h1>
         <p className="mt-1 text-slate-600">{t("discover_sub")}</p>
+        <HelpNow />
 
         {opps === null ? (
           <div className="skeleton mt-6 h-72 w-full" />

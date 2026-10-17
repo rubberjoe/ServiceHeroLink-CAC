@@ -4,10 +4,20 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Confetti } from "@/components/Confetti";
+import { RecordLink } from "@/components/RecordLink";
 import { Printer, Share2 } from "lucide-react";
 
 type Row = { id: string; date: string; organization: string; opportunity: string; shift: string; hours: number };
 type Badge = { name: string; earned: boolean };
+type SkillBadge = { name: string; kind: "skill" | "cause"; hours: number; tier: { name: string; emoji: string } | null; next: number | null };
+type Thanks = { id: string; organization: string; message: string; createdAt: string };
+
+const GOAL_PRESETS = [
+  { label: "Graduation requirement", hours: 40 },
+  { label: "Honor society", hours: 20 },
+  { label: "Scholarship application", hours: 50 },
+  { label: "Personal goal", hours: 100 },
+];
 type Match = { id: string; title: string; city: string; matchScore?: number | null; organization?: { name: string } };
 
 const LEVELS = [
@@ -44,19 +54,26 @@ export default function HoursPage() {
   const [celebrate, setCelebrate] = useState<string[]>([]);
   const shown = useCountUp(total);
   const [goal, setGoal] = useState(40);
+  const [goalLabel, setGoalLabel] = useState("");
   const [due, setDue] = useState("");
+  const [goalSet, setGoalSet] = useState(false);
+  const [goalSaved, setGoalSaved] = useState(false);
+  const [perWeek, setPerWeek] = useState(0);
+  const [longest, setLongest] = useState(0);
+  const [activeThisWeek, setActiveThisWeek] = useState(false);
+  const [skills, setSkills] = useState<SkillBadge[]>([]);
+  const [thanks, setThanks] = useState<Thanks[]>([]);
+  const [hasRecordLink, setHasRecordLink] = useState(false);
 
-  useEffect(() => {
-    try {
-      const g = JSON.parse(localStorage.getItem("vm_goal") || "null");
-      if (g?.goal) setGoal(g.goal);
-      if (g?.due) setDue(g.due);
-    } catch {}
-  }, []);
-  function saveGoal(g: number, d: string) {
+  // Goals live on the server, so they follow the student to every device
+  async function saveGoal(g: number, d: string, label: string) {
     setGoal(g);
     setDue(d);
-    try { localStorage.setItem("vm_goal", JSON.stringify({ goal: g, due: d })); } catch {}
+    setGoalLabel(label);
+    setGoalSet(true);
+    setGoalSaved(false);
+    const r = await fetch("/api/student/hours", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours: g, due: d || null, label }) }).catch(() => null);
+    if (r?.ok) setGoalSaved(true);
   }
 
   useEffect(() => {
@@ -66,6 +83,27 @@ export default function HoursPage() {
         setItems(d.items || []);
         setTotal(d.totalHours || 0);
         setStreak(d.streakWeeks || 0);
+        setLongest(d.longestStreak || 0);
+        setActiveThisWeek(!!d.activeThisWeek);
+        setPerWeek(d.perWeek || 0);
+        setSkills(d.skillBadges || []);
+        setThanks(d.thankYous || []);
+        setHasRecordLink(!!d.hasRecordLink);
+        if (d.goal) {
+          setGoal(d.goal.hours);
+          setDue(d.goal.due || "");
+          setGoalLabel(d.goal.label || "");
+          setGoalSet(true);
+        } else {
+          // One-time move of a goal saved by the old browser-only version
+          try {
+            const old = JSON.parse(localStorage.getItem("vm_goal") || "null");
+            if (old?.goal) {
+              saveGoal(old.goal, old.due || "", "");
+              localStorage.removeItem("vm_goal");
+            }
+          } catch {}
+        }
         const b: Badge[] = d.badges || [];
         setBadges(b);
         // Celebrate badges earned since the last visit (the first visit just records a baseline)
@@ -102,6 +140,15 @@ export default function HoursPage() {
       const per = Math.round((remaining / weeks) * 10) / 10;
       pace += ` ${weeks} week${weeks === 1 ? "" : "s"} left: about ${per} hour${per === 1 ? "" : "s"} a week gets you there.`;
     }
+  }
+  // Projection from the student's real pace over the last 8 weeks
+  let projection = "";
+  if (remaining > 0 && perWeek > 0) {
+    const finish = new Date(Date.now() + (remaining / perWeek) * 7 * 86400000);
+    const late = due && finish.getTime() > new Date(`${due}T23:59:59`).getTime();
+    projection = `At your current pace (${perWeek} hrs/week) you'll reach ${goal} hours around ${finish.toLocaleDateString("en-US", { month: "long", day: "numeric" })}.${late ? " That's after your due date, so try to add a shift soon." : ""}`;
+  } else if (remaining > 0 && items.length > 0) {
+    projection = "You haven't logged hours in the last 8 weeks. One shift gets your pace going again.";
   }
 
   async function share() {
@@ -145,7 +192,7 @@ export default function HoursPage() {
             <div>
               <p className="text-sm text-slate-500">Total verified hours</p>
               <p className="text-5xl font-bold text-brand-700">{shown}</p>
-              <p className="text-xs text-slate-500">of a {goal}-hour goal</p>
+              <p className="text-xs text-slate-500">of a {goal}-hour goal{goalLabel ? ` (${goalLabel})` : ""}</p>
             </div>
             <div className="ml-auto text-right">
               <p className="text-sm text-slate-500">Level</p>
@@ -157,16 +204,33 @@ export default function HoursPage() {
 
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-5 print:hidden">
           <h2 className="font-semibold text-slate-900">Your volunteer requirement</h2>
-          <p className="text-sm text-slate-500">Need hours for school, a scholarship, or an honor society? Set it once and we&apos;ll show your pace.</p>
+          <p className="text-sm text-slate-500">Need hours for school, a scholarship, or an honor society? Set it once and we&apos;ll track your pace.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {GOAL_PRESETS.map((p) => (
+              <button key={p.label} type="button" onClick={() => saveGoal(goalLabel === p.label ? goal : p.hours, due, p.label)}
+                className={`rounded-full border px-3 py-1 text-sm transition ${goalLabel === p.label ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                {p.label}
+              </button>
+            ))}
+          </div>
           <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">
             <label>Hours needed
-              <input type="number" min={1} max={1000} className="input mt-1 block w-28" value={goal} onChange={(e) => saveGoal(Math.max(1, Number(e.target.value) || 1), due)} />
+              <input type="number" min={1} max={5000} className="input mt-1 block w-28" value={goal} onChange={(e) => setGoal(Math.max(1, Number(e.target.value) || 1))} onBlur={() => saveGoal(goal, due, goalLabel)} />
             </label>
             <label>Due by
-              <input type="date" className="input mt-1 block" value={due} onChange={(e) => saveGoal(goal, e.target.value)} />
+              <input type="date" className="input mt-1 block" value={due} onChange={(e) => saveGoal(goal, e.target.value, goalLabel)} />
             </label>
+            {goalSaved && <span className="pb-2 text-xs text-brand-700">Saved ✓</span>}
           </div>
           <p className="mt-3 text-slate-700">{pace}</p>
+          {projection && <p className="mt-1 text-sm text-slate-600">📈 {projection}</p>}
+          {!goalSet && <p className="mt-1 text-xs text-slate-400">Pick a preset or type your number to save it.</p>}
+          {remaining > 0 && matches[0] && (
+            <p className="mt-2 text-sm">
+              Suggested next shift: <Link href={`/opportunities/${matches[0].id}`} className="font-medium text-brand-700 underline">{matches[0].title}</Link>{" "}
+              <span className="text-slate-500">({Math.round(matches[0].matchScore ?? 0)}% match)</span>
+            </p>
+          )}
         </section>
 
         <div className="stagger mt-4 flex flex-wrap gap-2 print:hidden">
@@ -176,9 +240,48 @@ export default function HoursPage() {
             </span>
           ))}
           <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-800">🔥 {streak}-week streak</span>
+          {longest > streak && <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">Best: {longest} weeks</span>}
         </div>
+        {streak > 0 && !activeThisWeek && (
+          <p className="mt-2 text-sm text-amber-800 print:hidden">Volunteer before Sunday night to keep your {streak}-week streak alive 🔥</p>
+        )}
+
+        {skills.length > 0 && (
+          <section className="mt-6 print:hidden">
+            <h2 className="text-lg font-semibold text-slate-900">Skill &amp; cause badges</h2>
+            <p className="text-sm text-slate-500">Verified hours by skill used and cause served. Great for résumés and college applications.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {skills.map((b) => (
+                <div key={b.kind + b.name} className={`rounded-xl border p-4 ${b.tier ? "border-brand-200 bg-white" : "border-dashed border-slate-200 bg-slate-50"}`}>
+                  <p className="text-xs uppercase tracking-wide text-slate-400">{b.kind === "skill" ? "Skill" : "Cause"}</p>
+                  <p className="font-semibold text-slate-900">{b.tier ? `${b.tier.emoji} ` : "🔒 "}{b.name}</p>
+                  <p className="text-sm text-slate-600">{b.hours} verified hrs{b.tier ? ` · ${b.tier.name}` : ""}</p>
+                  {b.next && <p className="text-xs text-slate-400">{Math.round((b.next - b.hours) * 100) / 100} hrs to the next tier</p>}
+                  {b.tier && <Link href={`/certificate?skill=${encodeURIComponent(b.name)}`} className="mt-1 inline-block text-sm font-medium text-brand-700 underline">Get a certificate</Link>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {thanks.length > 0 && (
+          <section className="mt-6 print:hidden">
+            <h2 className="text-lg font-semibold text-slate-900">Thank-you notes 💌</h2>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {thanks.map((t) => (
+                <figure key={t.id} className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <blockquote className="text-slate-800">&ldquo;{t.message}&rdquo;</blockquote>
+                  <figcaption className="mt-2 text-sm text-slate-500">— {t.organization}, {new Date(t.createdAt).toLocaleDateString()}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-6 print:hidden"><RecordLink initial={hasRecordLink} /></div>
         <div className="mt-3 flex gap-4 text-sm print:hidden">
           <Link className="font-medium text-brand-700 underline" href="/certificate">Make a certificate</Link>
+          <Link className="font-medium text-brand-700 underline" href="/recap">My year in service</Link>
           <a className="font-medium text-brand-700 underline" href="/api/student/calendar">Add upcoming shifts to my calendar (.ics)</a>
         </div>
 

@@ -8,6 +8,7 @@ import {
   isSafeImageUrl,
 } from "@/lib/permissions";
 import { getCoordsFromZip } from "@/lib/matching";
+import { DEMO_STATUS, isDemoEmail } from "@/lib/demo";
 
 export async function POST(req: NextRequest) {
   try {
@@ -100,7 +101,8 @@ export async function POST(req: NextRequest) {
         spotsAvailable: Math.min(500, Math.max(1, body.spotsAvailable || 10)),
         minAge: body.minAge ?? null,
         maxAge: body.maxAge ?? null,
-        status: body.status === "DRAFT" ? "DRAFT" : "OPEN",
+        // Demo listings stay inside the demo sandbox
+        status: isDemoEmail(session.user.email) ? DEMO_STATUS : body.status === "DRAFT" ? "DRAFT" : "OPEN",
         applicationQuestions: body.applicationQuestions
           ? JSON.stringify((body.applicationQuestions as string[]).map((q) => sanitizeText(q, 300)).slice(0, 10))
           : null,

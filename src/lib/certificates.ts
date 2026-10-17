@@ -15,6 +15,7 @@ export type CertClaim = {
   to: string | null; // YYYY-MM-DD, inclusive
   orgId: string | null; // null = all organizations
   issued: string; // YYYY-MM-DD
+  skill?: string | null; // only hours from opportunities using this skill or serving this cause
 };
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString("base64url");
@@ -26,7 +27,8 @@ function sign(body: string) {
 }
 
 export function encodeCertificate(c: CertClaim): string {
-  const body = b64([c.studentId, c.hours, c.from ?? "", c.to ?? "", c.orgId ?? "", c.issued].join("|"));
+  // The skill is appended only when set, so codes without one keep the original format
+  const body = b64([c.studentId, c.hours, c.from ?? "", c.to ?? "", c.orgId ?? "", c.issued, ...(c.skill ? [c.skill] : [])].join("|"));
   return `${body}.${b64(sign(body))}`;
 }
 
@@ -37,13 +39,13 @@ export function decodeCertificate(code: string): CertClaim | null {
   const given = Buffer.from(sig, "base64url");
   const want = sign(body);
   if (given.length !== want.length || !timingSafeEqual(given, want)) return null;
-  const [studentId, hours, from, to, orgId, issued] = Buffer.from(body, "base64url").toString().split("|");
+  const [studentId, hours, from, to, orgId, issued, skill] = Buffer.from(body, "base64url").toString().split("|");
   if (!studentId || !issued || Number.isNaN(Number(hours))) return null;
-  return { studentId, hours: Number(hours), from: from || null, to: to || null, orgId: orgId || null, issued };
+  return { studentId, hours: Number(hours), from: from || null, to: to || null, orgId: orgId || null, issued, skill: skill || null };
 }
 
 /** Verified hours (shifts the organization marked completed) for one student, optionally filtered. */
-export async function verifiedHours(studentId: string, f: { from?: string | null; to?: string | null; orgId?: string | null } = {}) {
+export async function verifiedHours(studentId: string, f: { from?: string | null; to?: string | null; orgId?: string | null; skill?: string | null } = {}) {
   const rows = await prisma.shiftAssignment.findMany({
     where: {
       studentId,
@@ -53,7 +55,16 @@ export async function verifiedHours(studentId: string, f: { from?: string | null
           ...(f.from ? { gte: new Date(`${f.from}T00:00:00.000Z`) } : {}),
           ...(f.to ? { lte: new Date(`${f.to}T23:59:59.999Z`) } : {}),
         },
-        ...(f.orgId ? { opportunity: { organizationId: f.orgId } } : {}),
+        ...(f.orgId || f.skill
+          ? {
+              opportunity: {
+                ...(f.orgId ? { organizationId: f.orgId } : {}),
+                ...(f.skill
+                  ? { OR: [{ requiredSkills: { some: { skill: { name: f.skill } } } }, { categories: { some: { category: { name: f.skill } } } }] }
+                  : {}),
+              },
+            }
+          : {}),
       },
     },
     include: { shift: { include: { opportunity: { include: { organization: { select: { id: true, name: true } } } } } } },

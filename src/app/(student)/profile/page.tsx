@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
+import { PushToggle } from "@/components/PushToggle";
 import { INTERESTS, SKILLS, CATEGORIES, DAYS_OF_WEEK, TIME_SLOTS } from "@/lib/utils";
 
 export default function ProfilePage() {
@@ -22,6 +23,9 @@ export default function ProfilePage() {
     skills: [] as string[],
     preferredCategories: [] as string[],
     availableDays: [] as string[],
+    school: "",
+    leaderboardOptIn: false,
+    urgentAlerts: true,
   });
 
   useEffect(() => {
@@ -47,6 +51,9 @@ export default function ProfilePage() {
             skills: data.skills || [],
             preferredCategories: data.preferredCategories || [],
             availableDays: data.availableDays || [],
+            school: data.school || "",
+            leaderboardOptIn: !!data.leaderboardOptIn,
+            urgentAlerts: data.urgentAlerts !== false,
           });
         }
         setLoading(false);
@@ -250,6 +257,50 @@ export default function ProfilePage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">School &amp; leaderboard</h2>
+            <div>
+              <label className="label">School (optional)</label>
+              <input
+                className="input"
+                maxLength={80}
+                placeholder="e.g. Wheaton North High School"
+                value={form.school}
+                onChange={(e) => setForm({ ...form, school: e.target.value })}
+              />
+            </div>
+            <label className="flex items-start gap-3 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={form.leaderboardOptIn}
+                onChange={(e) => setForm({ ...form, leaderboardOptIn: e.target.checked })}
+              />
+              <span>
+                Count my verified hours toward my school on the{" "}
+                <a href="/leaderboard" className="text-brand-700 underline">school leaderboard</a>.
+                Only your first name and last initial are shown.
+              </span>
+            </label>
+          </div>
+
+          <div className="card space-y-4 p-6">
+            <h2 className="font-semibold text-slate-900">Notifications</h2>
+            <PushToggle />
+            <label className="flex items-start gap-3 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={form.urgentAlerts}
+                onChange={(e) => setForm({ ...form, urgentAlerts: e.target.checked })}
+              />
+              <span>
+                Tell me when a good match nearby needs help in the next 48 hours.
+                Shift reminders are always sent.
+              </span>
+            </label>
           </div>
 
           <button type="submit" className="btn-primary" disabled={saving}>

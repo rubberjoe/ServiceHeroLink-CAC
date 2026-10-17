@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
     const minAge = searchParams.get("minAge");
     const sort = searchParams.get("sort") || "match";
     const maxDistance = searchParams.get("maxDistance");
+    const discover = searchParams.get("discover") === "1";
 
     const opportunities = await prisma.volunteerOpportunity.findMany({
       where: {
@@ -50,6 +51,21 @@ export async function GET(req: NextRequest) {
       studentProfile = await prisma.studentProfile.findUnique({
         where: { id: session.user.studentProfileId },
       });
+    }
+
+    // Discover learns from swipes: causes you saved or applied to rank higher, ones you skip rank lower
+    const hidden = new Set<string>();
+    const affinity = new Map<string, number>();
+    if (discover && studentProfile) {
+      const [saved, applied, skipped] = await Promise.all([
+        prisma.savedOpportunity.findMany({ where: { studentId: studentProfile.id }, select: { opportunity: { select: { categories: { select: { categoryId: true } } } } } }),
+        prisma.application.findMany({ where: { studentId: studentProfile.id }, select: { opportunityId: true, opportunity: { select: { categories: { select: { categoryId: true } } } } } }),
+        prisma.opportunitySkip.findMany({ where: { studentId: studentProfile.id }, select: { opportunityId: true, opportunity: { select: { categories: { select: { categoryId: true } } } } } }),
+      ]);
+      const bump = (cats: { categoryId: string }[], by: number) => cats.forEach((c) => affinity.set(c.categoryId, (affinity.get(c.categoryId) ?? 0) + by));
+      saved.forEach((s) => bump(s.opportunity.categories, 2));
+      applied.forEach((a) => { bump(a.opportunity.categories, 3); hidden.add(a.opportunityId); });
+      skipped.forEach((s) => { bump(s.opportunity.categories, -1); hidden.add(s.opportunityId); });
     }
 
     const now = new Date();
@@ -96,6 +112,10 @@ export async function GET(req: NextRequest) {
         }
       }
 
+      if (hidden.has(opp.id)) return null;
+      const boost = Math.max(-10, Math.min(12, opp.categories.reduce((n, c) => n + (affinity.get(c.categoryId) ?? 0), 0)));
+      const rankScore = matchScore == null ? null : matchScore + boost;
+
       // Filter by day if requested
       if (day) {
         const days = opp.daysOfWeek ? JSON.parse(opp.daysOfWeek) : [];
@@ -141,6 +161,7 @@ export async function GET(req: NextRequest) {
         matchScore,
         matchReasons,
         matchBreakdown,
+        rankScore,
         distance,
         createdAt: opp.createdAt,
       };
@@ -150,7 +171,7 @@ export async function GET(req: NextRequest) {
 
     // Sort
     if (sort === "match") {
-      results.sort((a, b) => (b!.matchScore || 0) - (a!.matchScore || 0));
+      results.sort((a, b) => (b!.rankScore ?? b!.matchScore ?? 0) - (a!.rankScore ?? a!.matchScore ?? 0));
     } else if (sort === "distance") {
       results.sort((a, b) => (a!.distance || 999) - (b!.distance || 999));
     } else if (sort === "date") {

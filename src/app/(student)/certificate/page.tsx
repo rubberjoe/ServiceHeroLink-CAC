@@ -7,7 +7,7 @@ import { Printer, Link2, ShieldCheck } from "lucide-react";
 
 type Org = { id: string; name: string; hours: number; shifts: number };
 type Summary = { name: string; hours: number; shifts: number; orgs: Org[] };
-type Issued = Summary & { code: string; url: string; qrSvg: string; issued: string; from: string | null; to: string | null; orgId: string | null };
+type Issued = Summary & { code: string; url: string; qrSvg: string; issued: string; from: string | null; to: string | null; orgId: string | null; skill: string | null };
 
 const DESIGNS = {
   classic: {
@@ -55,6 +55,11 @@ export default function CertificateGenerator() {
   const [cert, setCert] = useState<Issued | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  // Skill/cause certificates come from the badge cards on My Hours (?skill=Tutoring)
+  const [skill, setSkill] = useState("");
+  useEffect(() => {
+    setSkill(new URLSearchParams(window.location.search).get("skill") || "");
+  }, []);
 
   useEffect(() => {
     fetch("/api/student/certificate").then((r) => r.json()).then((d) => (d.error ? setError(d.error) : setSummary(d)));
@@ -69,14 +74,14 @@ export default function CertificateGenerator() {
     fetch("/api/student/certificate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...range, orgId: orgId || null }),
+      body: JSON.stringify({ ...range, orgId: orgId || null, skill: skill || null }),
       signal: ctl.signal,
     })
       .then((r) => r.json())
       .then((d) => { if (d.error) { setError(d.error); setCert(null); } else setCert(d); })
       .catch(() => {});
     return () => ctl.abort();
-  }, [summary, orgId, period, from, to]);
+  }, [summary, orgId, period, from, to, skill]);
 
   async function copyLink() {
     if (!cert) return;
@@ -146,6 +151,12 @@ export default function CertificateGenerator() {
                   <label className="text-slate-600">To<input type="date" className="input mt-1 w-full" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
                 </div>
               )}
+              {skill && (
+                <p className="rounded-lg bg-brand-50 px-3 py-2 text-brand-800">
+                  Only hours in <strong>{skill}</strong>.{" "}
+                  <button type="button" className="underline" onClick={() => { setSkill(""); window.history.replaceState(null, "", "/certificate"); }}>Use all hours</button>
+                </p>
+              )}
               <label className="block font-semibold text-slate-900">Presented for <span className="font-normal text-slate-400">(optional)</span>
                 <input className="input mt-1 w-full font-normal" maxLength={60} placeholder="e.g. National Honor Society" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
               </label>
@@ -170,7 +181,7 @@ export default function CertificateGenerator() {
                   <p className={`mt-[2%] text-[clamp(10px,1.5vw,15px)] ${d.sub}`}>completed</p>
                   <p className={`text-[clamp(28px,6vw,64px)] font-bold leading-none ${d.accent}`}>{cert.hours}</p>
                   <p className={`mt-[1%] max-w-[80%] text-[clamp(10px,1.5vw,15px)] ${d.sub}`}>
-                    verified volunteer hours{orgLine ? ` with ${orgLine}` : ""}{periodLine ? ` ${periodLine}` : ""}.
+                    verified volunteer hours{cert.skill ? ` in ${cert.skill}` : ""}{orgLine ? ` with ${orgLine}` : ""}{periodLine ? ` ${periodLine}` : ""}.
                   </p>
                   {purpose.trim() && <p className={`mt-[1.5%] text-[clamp(10px,1.4vw,14px)] font-medium ${d.accent}`}>Presented for {purpose.trim()}</p>}
 

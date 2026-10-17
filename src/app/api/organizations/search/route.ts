@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { DEMO_ORG_SLUG } from "@/lib/demo";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
 
   const where: Record<string, unknown> = {
     verificationStatus: { not: "SUSPENDED" },
+    slug: { not: DEMO_ORG_SLUG },
   };
 
   if (verifiedOnly) where.verificationStatus = "VERIFIED";

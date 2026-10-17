@@ -2,6 +2,7 @@
 
 import { useState, Suspense } from "react";
 import { signIn } from "next-auth/react";
+import { DemoButtons } from "@/components/DemoButtons";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
@@ -97,10 +98,8 @@ function LoginForm() {
         </Link>
       </p>
 
-      <div className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-        <p className="font-medium text-slate-800">Demo accounts</p>
-        <p className="mt-1">Student: alex@student.edu / CHANGE_ME_student</p>
-        <p>Organization: contact@techbridge.org / CHANGE_ME_org</p>
+      <div className="mt-8">
+        <DemoButtons />
       </div>
     </div>
   );

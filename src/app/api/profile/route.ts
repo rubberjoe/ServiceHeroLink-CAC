@@ -12,15 +12,17 @@ export async function GET() {
 
   const profile = await prisma.studentProfile.findUnique({
     where: { id: session.user.studentProfileId },
-    include: { user: true },
+    include: { user: { select: { name: true, email: true } } },
   });
 
   if (!profile) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  // recordToken is a secret link; the student fetches it from /api/student/record-link instead
+  const { recordToken: _token, ...safe } = profile;
   return NextResponse.json({
-    ...profile,
+    ...safe,
     interests: profile.interests ? JSON.parse(profile.interests) : [],
     skills: profile.skills ? JSON.parse(profile.skills) : [],
     preferredCategories: profile.preferredCategories
@@ -66,6 +68,9 @@ export async function PUT(req: NextRequest) {
       availableTimes: body.availableTimes
         ? JSON.stringify(body.availableTimes)
         : undefined,
+      school: typeof body.school === "string" ? body.school.trim().slice(0, 80) || null : undefined,
+      leaderboardOptIn: typeof body.leaderboardOptIn === "boolean" ? body.leaderboardOptIn : undefined,
+      urgentAlerts: typeof body.urgentAlerts === "boolean" ? body.urgentAlerts : undefined,
     },
   });
 

@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "./prisma";
 import bcrypt from "bcryptjs";
+import { demoEnabled, demoUser } from "./demo";
 
 if (!process.env.NEXTAUTH_SECRET) {
   console.warn(
@@ -60,6 +61,31 @@ export const authOptions: NextAuthOptions = {
             "[auth] authorize failed",
             error instanceof Error ? error.message.slice(0, 300) : "unknown"
           );
+          return null;
+        }
+      },
+    }),
+    // "Try the demo": signs straight into a sandbox account, no password
+    CredentialsProvider({
+      id: "demo",
+      name: "demo",
+      credentials: { role: { label: "Role", type: "text" } },
+      async authorize(credentials) {
+        if (!demoEnabled()) return null;
+        try {
+          const role = credentials?.role === "organization" ? "organization" : "student";
+          const user = await demoUser(role);
+          if (!user) return null;
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            studentProfileId: user.studentProfile?.id,
+            organizationId: user.organization?.id,
+          };
+        } catch (error) {
+          console.error("[auth] demo sign-in failed", error instanceof Error ? error.message.slice(0, 300) : "unknown");
           return null;
         }
       },

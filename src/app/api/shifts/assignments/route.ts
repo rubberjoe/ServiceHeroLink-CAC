@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requireOrgPermission } from "@/lib/permissions";
 import { sameCalendarDay, timesOverlap } from "@/lib/shifts";
+import { promoteFromWaitlist } from "@/lib/waitlist";
 
 const ACTIVE = ["ASSIGNED", "CONFIRMED", "COMPLETED"];
 
@@ -13,7 +14,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { shiftId, roleId, studentId } = await req.json();
+  const { shiftId, roleId, studentId, waitlist } = await req.json();
   if (!shiftId || !roleId || !studentId) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
@@ -66,24 +67,24 @@ export async function POST(req: NextRequest) {
   const roleCount = shift.assignments.filter(
     (a) => a.roleId === roleId && a.status !== "CANCELLED"
   ).length;
-  if (roleCount >= role.capacity) {
+  const shiftFull = shift.capacity != null && shift.assignments.filter((a) => a.status !== "CANCELLED").length >= shift.capacity;
+  if (roleCount >= role.capacity || shiftFull) {
+    // Full: put them in line instead. They're promoted automatically when someone cancels.
+    if (waitlist) {
+      const entry = await prisma.shiftWaitlist.upsert({
+        where: { shiftId_roleId_studentId: { shiftId, roleId, studentId } },
+        update: {},
+        create: { shiftId, roleId, studentId },
+      });
+      return NextResponse.json({ waitlisted: true, entry }, { status: 201 });
+    }
     return NextResponse.json(
-      { error: `Role is full (${role.capacity}/${role.capacity})` },
+      {
+        error: shiftFull ? `Shift is full (${shift.capacity}/${shift.capacity})` : `Role is full (${role.capacity}/${role.capacity})`,
+        full: true,
+      },
       { status: 400 }
     );
-  }
-
-  // Shift capacity (if set)
-  if (shift.capacity != null) {
-    const shiftCount = shift.assignments.filter(
-      (a) => a.status !== "CANCELLED"
-    ).length;
-    if (shiftCount >= shift.capacity) {
-      return NextResponse.json(
-        { error: `Shift is full (${shift.capacity}/${shift.capacity})` },
-        { status: 400 }
-      );
-    }
   }
 
   // Conflict: overlapping active assignment same day
@@ -191,6 +192,7 @@ export async function PATCH(req: NextRequest) {
         where: { id: assignmentId },
         data: { status },
       });
+      if (status === "CANCELLED") await promoteFromWaitlist(assignment.shiftId, assignment.roleId);
       return NextResponse.json(updated);
     }
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -237,6 +239,8 @@ export async function PATCH(req: NextRequest) {
       role: true,
     },
   });
+  // A cancellation or a role change frees a spot on the old role
+  if (data.status === "CANCELLED" || data.roleId) await promoteFromWaitlist(assignment.shiftId, assignment.roleId);
   return NextResponse.json(updated);
 }
 
@@ -279,5 +283,6 @@ export async function DELETE(req: NextRequest) {
     where: { id: assignmentId },
     data: { status: "CANCELLED" },
   });
+  await promoteFromWaitlist(assignment.shiftId, assignment.roleId);
   return NextResponse.json(updated);
 }

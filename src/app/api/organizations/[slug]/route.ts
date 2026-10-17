@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ratingSummary } from "@/lib/ratings";
+import { DEMO_ORG_SLUG, DEMO_STATUS } from "@/lib/demo";
 import {
   requireSession,
   requireOrgPermission,
@@ -17,7 +19,7 @@ export async function GET(
     where: { slug: params.slug },
     include: {
       opportunities: {
-        where: { status: { in: ["OPEN", "CLOSED"] } },
+        where: { status: { in: params.slug === DEMO_ORG_SLUG ? ["OPEN", "CLOSED", DEMO_STATUS] : ["OPEN", "CLOSED"] } },
         orderBy: { createdAt: "desc" },
         take: 20,
         include: {
@@ -46,6 +48,7 @@ export async function GET(
     .catch(() => {});
 
   return NextResponse.json({
+    ratings: await ratingSummary(org.id),
     id: org.id,
     slug: org.slug,
     name: org.name,

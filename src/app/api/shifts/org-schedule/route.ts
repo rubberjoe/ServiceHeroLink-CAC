@@ -35,6 +35,10 @@ export async function GET(req: NextRequest) {
       opportunity: { select: { id: true, title: true } },
       roles: {
         include: {
+          waitlist: {
+            orderBy: { createdAt: "asc" },
+            include: { student: { select: { id: true, user: { select: { name: true } } } } },
+          },
           assignments: {
             where: { status: { not: "CANCELLED" } },
             include: {
