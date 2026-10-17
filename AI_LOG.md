@@ -40,7 +40,8 @@ six AI features, four add-ons, four quick fixes, privacy, tests, this log.
 | Tests | `scripts/simulate-growth.ts`, `scripts/eval-*.ts`, `scripts/make-tagger-sheet.ts`, `evals/` |
 
 Also changed: the opportunities, detail, dashboard, applications, squad, profile, quick start
-and hours APIs/pages now use the shared scoring in `recommend.ts`.
+and hours APIs/pages now use the shared scoring in `recommend.ts`. Spanish for all the new
+screens is in `src/lib/es-dict-growth.ts` (merged into the whole-site translation).
 
 ### Problems found while testing, and fixed
 

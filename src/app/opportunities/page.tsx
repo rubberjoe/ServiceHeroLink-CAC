@@ -150,7 +150,7 @@ export default function OpportunitiesPage() {
 
         {!loading && hidden > 0 && (
           <p className="mb-4 text-sm text-slate-500">
-            {hidden} listing{hidden === 1 ? " is" : "s are"} hidden because of what you asked to avoid.{" "}
+            {`${hidden} ${hidden === 1 ? "listing is" : "listings are"} hidden because of what you asked to avoid.`}{" "}
             <Link href="/profile" className="font-medium text-brand-700 underline">Change that</Link>
           </p>
         )}

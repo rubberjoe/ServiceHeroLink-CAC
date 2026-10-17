@@ -1,3 +1,5 @@
+import { ES_GROWTH } from "./es-dict-growth";
+
 /**
  * English → Spanish for every piece of fixed text on the site.
  * The DOM translator in i18n.tsx looks text up here (whitespace-trimmed) when Español is picked.
@@ -412,7 +414,8 @@ const WEEKDAYS: Record<string, string> = {
 const exact = new Map<string, string>();
 const lower = new Map<string, string>();
 const templates: { re: RegExp; out: string }[] = [];
-for (const [k, v] of Object.entries(ES)) {
+// Skill-growth strings live in their own file; entries in ES win if both have one
+for (const [k, v] of Object.entries({ ...ES_GROWTH, ...ES })) {
   const key = k.replace(/\s+/g, " ").trim();
   if (/\{\d\}/.test(key)) {
     const src = key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\d)\}/g, "(?<g$1>.+?)");
