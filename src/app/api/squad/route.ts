@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateMatch } from "@/lib/matching";
+import { loadStudentContext, scoreListing, type StudentContext } from "@/lib/recommend";
 import { getAppUrl } from "@/lib/app-url";
 import { parseSquadCode, squadCode } from "@/lib/squad";
 
@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const ctxs = (await Promise.all(members.map((m) => loadStudentContext(m)))).filter((c): c is StudentContext => !!c);
   const opps = await prisma.volunteerOpportunity.findMany({
     where: { status: "OPEN" },
     include: {
@@ -58,8 +59,11 @@ export async function GET(req: NextRequest) {
     })
     .filter((o) => o.spotsAvailable - o.spotsFilled >= members.length) // room for the whole squad
     .filter((o) => members.every((m) => m.age == null || ((o.minAge == null || m.age >= o.minAge) && (o.maxAge == null || m.age <= o.maxAge))))
-    .map((o) => {
-      const scores = members.map((m) => calculateMatch(m, o).score);
+    .map((o) => ({ o, scored: ctxs.map((c) => scoreListing(c, o)) }))
+    // Anything one member asked to avoid is off the table for the whole squad
+    .filter(({ scored }) => scored.every((s) => !s.hiddenBecause))
+    .map(({ o, scored }) => {
+      const scores = scored.map((s) => s.score);
       const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
       // Weight the least-happy member heavily so one person isn't dragged along
       const groupScore = Math.round(0.6 * avg + 0.4 * Math.min(...scores));

@@ -51,7 +51,7 @@ export async function PATCH(req: NextRequest) {
   if (!opportunityId || !status) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
   }
-  const allowed = ["OPEN", "CLOSED", "DRAFT", "ARCHIVED", "REMOVED"];
+  const allowed = ["OPEN", "CLOSED", "DRAFT", "ARCHIVED", "REMOVED", "PENDING_REVIEW"];
   if (!allowed.includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }

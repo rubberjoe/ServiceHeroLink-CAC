@@ -6,8 +6,13 @@ import {
   requireOrgPermission,
   sanitizeText,
   isSafeImageUrl,
+  writeAuditLog,
 } from "@/lib/permissions";
 import { getCoordsFromZip } from "@/lib/matching";
+import { canonicalCause } from "@/lib/causes";
+import { checkListingSafety, FLAG_LABELS } from "@/lib/safety";
+import { saveTags, tagListing } from "@/lib/skill-tagger";
+import { embed, listingEmbedText } from "@/lib/embeddings";
 
 export async function POST(req: NextRequest) {
   try {
@@ -61,7 +66,7 @@ export async function POST(req: NextRequest) {
 
     const categoryIds: string[] = [];
     for (const name of body.categories || []) {
-      const n = sanitizeText(name, 50);
+      const n = canonicalCause(sanitizeText(name, 50));
       let cat = await prisma.category.findUnique({ where: { name: n } });
       if (!cat) cat = await prisma.category.create({ data: { name: n } });
       categoryIds.push(cat.id);
@@ -80,12 +85,23 @@ export async function POST(req: NextRequest) {
       ? body.galleryUrls.filter(isSafeImageUrl).slice(0, 8)
       : [];
 
+    const title = sanitizeText(body.title, 200);
+    const description = sanitizeText(body.description, 10000);
+    const requirements = body.requirements ? sanitizeText(body.requirements, 5000) : null;
+    const address = body.address ? sanitizeText(body.address, 200) : null;
+
+    // Safety check before anything goes live; a flagged listing waits for an admin
+    const safety = await checkListingSafety({ title, description, requirements, address });
+    const wantsOpen = body.status !== "DRAFT";
+
     const opp = await prisma.volunteerOpportunity.create({
       data: {
         organizationId,
-        title: sanitizeText(body.title, 200),
-        description: sanitizeText(body.description, 10000),
-        requirements: body.requirements ? sanitizeText(body.requirements, 5000) : null,
+        title,
+        description,
+        requirements,
+        address,
+        safetyFlags: safety.flags.length ? JSON.stringify(safety.flags) : null,
         coverImageUrl,
         galleryUrls: galleryUrls.length ? JSON.stringify(galleryUrls) : null,
         city: body.city ? sanitizeText(body.city, 100) : null,
@@ -100,7 +116,7 @@ export async function POST(req: NextRequest) {
         spotsAvailable: Math.min(500, Math.max(1, body.spotsAvailable || 10)),
         minAge: body.minAge ?? null,
         maxAge: body.maxAge ?? null,
-        status: body.status === "DRAFT" ? "DRAFT" : "OPEN",
+        status: !wantsOpen ? "DRAFT" : safety.flagged ? "PENDING_REVIEW" : "OPEN",
         applicationQuestions: body.applicationQuestions
           ? JSON.stringify((body.applicationQuestions as string[]).map((q) => sanitizeText(q, 300)).slice(0, 10))
           : null,
@@ -109,7 +125,30 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(opp);
+    // Feature 1 + 4: tag the skills it builds and embed it, so it can be matched right away.
+    // Failures here never block posting; the next deploy fills in anything missing.
+    await tagListing({ title, description, requirements })
+      .then((r) => saveTags(opp.id, r))
+      .catch((err) => console.error("Tagging new listing failed:", err));
+    await embed([listingEmbedText({ title, description })])
+      .then((v) => v && prisma.volunteerOpportunity.update({ where: { id: opp.id }, data: { embedding: v[0] } }))
+      .catch((err) => console.error("Embedding new listing failed:", err));
+
+    if (safety.flagged && opp.status === "PENDING_REVIEW") {
+      await writeAuditLog({
+        actorId: session.user.id,
+        action: "OPPORTUNITY_FLAGGED",
+        targetType: "OPPORTUNITY",
+        targetId: opp.id,
+        metadata: { flags: safety.flags.map((f) => f.type) },
+      }).catch(() => {});
+    }
+
+    return NextResponse.json({
+      ...opp,
+      pendingReview: opp.status === "PENDING_REVIEW",
+      safetyFlags: safety.flags.map((f) => ({ label: FLAG_LABELS[f.type], evidence: f.evidence })),
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Failed to create" }, { status: 500 });

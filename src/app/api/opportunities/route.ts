@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { loadStudentContext, scoreListing, SCORING_INCLUDE } from "@/lib/recommend";
+import { canonicalCause } from "@/lib/causes";
+import { parseSkillTags } from "@/lib/skills";
+import { stripDemoMarker } from "@/lib/utils";
+
+// Scores depend on who is signed in, so this route is never prerendered at build time
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,35 +29,30 @@ export async function GET(req: NextRequest) {
         ...(q
           ? {
               OR: [
-                { title: { contains: q } },
-                { description: { contains: q } },
-                { city: { contains: q } },
-                { organization: { name: { contains: q } } },
+                { title: { contains: q, mode: "insensitive" } },
+                { description: { contains: q, mode: "insensitive" } },
+                { city: { contains: q, mode: "insensitive" } },
+                { organization: { name: { contains: q, mode: "insensitive" } } },
               ],
             }
           : {}),
         ...(category
           ? {
               categories: {
-                some: { category: { name: category } },
+                some: { category: { name: canonicalCause(category) } },
               },
             }
           : {}),
       },
-      include: {
-        organization: true,
-        categories: { include: { category: true } },
-        requiredSkills: { include: { skill: true } },
-      },
+      include: SCORING_INCLUDE,
       orderBy: { createdAt: "desc" },
     });
 
-    let studentProfile = null;
-    if (session?.user?.studentProfileId) {
-      studentProfile = await prisma.studentProfile.findUnique({
-        where: { id: session.user.studentProfileId },
-      });
-    }
+    const ctx = session?.user?.studentProfileId
+      ? await loadStudentContext(session.user.studentProfileId)
+      : null;
+    const studentProfile = ctx?.profile ?? null;
+    let hiddenByAvoid = 0;
 
     const now = new Date();
     now.setHours(0, 0, 0, 0);
@@ -66,15 +68,24 @@ export async function GET(req: NextRequest) {
 
     let results = activeOpps.map((opp) => {
       let matchScore: number | null = null;
+      let fitScore: number | null = null;
+      let growthScore: number | null = null;
       let matchReasons: string[] = [];
       let matchBreakdown: { label: string; earned: number; weight: number }[] = [];
       let distance: number | null = null;
 
-      if (studentProfile) {
-        const match = calculateMatch(studentProfile, opp);
-        matchScore = match.score;
-        matchReasons = match.reasons;
-        matchBreakdown = match.breakdown ?? [];
+      if (ctx && studentProfile) {
+        const scored = scoreListing(ctx, opp);
+        // Hard filter: listings the student asked to avoid never appear
+        if (scored.hiddenBecause) {
+          hiddenByAvoid++;
+          return null;
+        }
+        matchScore = scored.score;
+        fitScore = scored.fit;
+        growthScore = scored.growth;
+        matchReasons = scored.reasons;
+        matchBreakdown = scored.breakdown;
 
         if (!opp.isRemote && studentProfile.zipCode && opp.zipCode) {
           const sCoords =
@@ -112,7 +123,7 @@ export async function GET(req: NextRequest) {
       return {
         id: opp.id,
         title: opp.title,
-        description: opp.description,
+        description: stripDemoMarker(opp.description),
         organizationName: opp.organization.name,
         organization: { name: opp.organization.name },
         organizationSlug: (opp.organization as any).slug,
@@ -138,7 +149,10 @@ export async function GET(req: NextRequest) {
           name: s.skill.name,
           required: s.isRequired,
         })),
+        careerSkills: parseSkillTags(opp.skillTags).map((t) => ({ skill: t.skill, level: t.level })),
         matchScore,
+        fitScore,
+        growthScore,
         matchReasons,
         matchBreakdown,
         distance,
@@ -166,7 +180,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json(results);
+    // How many listings the student's avoid rules hid, so the page can say so
+    return NextResponse.json(results, { headers: { "X-Hidden-By-Avoid": String(hiddenByAvoid) } });
   } catch (error) {
     console.error("Opportunities error:", error);
     return NextResponse.json({ error: "Failed to fetch" }, { status: 500 });
