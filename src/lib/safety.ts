@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { aiEnabled, askClaude, quoteIsInText } from "@/lib/ai";
 import { FLAG_LABELS, FLAG_TYPES, type FlagType, type SafetyFlag } from "@/lib/safety-flags";
+import { isNegatedAt } from "@/lib/negation";
 
 /**
  * Add-on A: safety check on new listings. Our users can be 13, so before a new listing goes
@@ -21,7 +22,8 @@ const RULES: { type: FlagType; re: RegExp; why: string }[] = [
 export function ruleFlags(text: string): SafetyFlag[] {
   const out: SafetyFlag[] = [];
   for (const r of RULES) {
-    const m = r.re.exec(text);
+    // Skip mentions that say the opposite: "we never ask for your home address", "no alcohol"
+    const m = Array.from(text.matchAll(new RegExp(r.re.source, "gi"))).find((x) => !isNegatedAt(text, x.index!));
     if (m) out.push({ type: r.type, evidence: m[0], why: r.why, by: "rules" });
   }
   return out;

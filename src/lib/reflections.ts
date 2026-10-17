@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { aiEnabled, askClaude, quoteIsInText, redactForAI } from "@/lib/ai";
 import { CAREER_SKILLS, SKILL_BLURBS, isCareerSkill, type CareerSkill } from "@/lib/skills";
+import { clauses, startsWord } from "@/lib/negation";
 
 /**
  * Feature 5: reflections that become skill evidence.
@@ -64,22 +65,29 @@ export async function extractEvidence(text: string): Promise<{ evidence: Evidenc
 }
 
 // First-person things students write after a shift, for the no-key fallback.
+// Each matches at the start of a word ("app" doesn't fire on "happy"); words may use regex.
 const DID_WORDS: Record<CareerSkill, string[]> = {
-  Leadership: ["showed", "taught", "trained", "led ", "in charge", "organized", "coached", "mentored"],
-  Communication: ["talked", "explained", "asked", "listened", "greeted", "answered", "told", "spoke", "conversation"],
-  Teamwork: ["together", "team", "helped", "with the other", "with other volunteers", "partner"],
-  "Critical thinking": ["figured out", "problem", "solved", "decided", "realized", "came up with"],
-  Professionalism: ["on time", "responsib", "reliable", "showed up", "stayed late", "followed the rules"],
-  Technology: ["computer", "spreadsheet", "app", "website", "tablet", "online", "database"],
-  "Equity & inclusion": ["different backgrounds", "spanish", "translated", "wheelchair", "disab", "respect", "included"],
-  "Career & self-development": ["learned", "i want to", "i realized i", "career", "future", "grew", "goal"],
+  Leadership: ["showed (?:them|him|her|the|new|a|two|three|some|other)", "taught", "trained", "led\\b", "in charge", "took charge", "took the lead", "organized", "coached", "mentored", "guided", "demonstrated", "delegat", "assigned", "set an example", "role model"],
+  Communication: ["talked", "explained", "asked", "listened", "greeted", "answered", "told", "spoke", "conversations?\\b", "chatted", "presented", "described", "introduced myself", "called", "made small talk", "spoke up"],
+  Teamwork: ["together", "team", "helped (?:the|other|another|my|a)", "with the other", "with other volunteers", "partner", "worked with", "our group", "split up", "divided", "cooperat", "collaborat", "pitched in", "each other"],
+  "Critical thinking": ["figured out", "problem", "solved", "decided", "realized", "came up with", "found a (?:way|better way|solution)", "fixed", "adjusted", "had to think", "planned", "a better way"],
+  Professionalism: ["on time", "early\\b", "responsib", "reliable", "showed up", "stayed late", "followed (?:the )?(?:rules|instructions|directions)", "trusted me", "kept track", "stayed focused", "dressed", "finished (?:my|the|every)"],
+  Technology: ["computer", "spreadsheet", "apps?\\b", "website", "tablet", "ipad", "laptop", "online", "database", "scanner", "scanned", "printer", "google", "excel", "typed", "data entry", "camera", "photos"],
+  "Equity & inclusion": ["different backgrounds", "different cultures", "spanish", "translat", "wheelchair", "disab", "respect", "included", "everyone felt", "made sure everyone", "language", "low-income", "homeless", "refugee", "immigrant"],
+  "Career & self-development": ["learned", "i want to", "i realized i", "career", "future", "grew", "goal", "more confident", "got better at", "improved", "might want to be", "want to become", "interested in becoming"],
 };
 
+/**
+ * Finds the first sentence that shows each skill. A keyword in a clause that says it did NOT
+ * happen ("I didn't talk to anyone", "nobody showed me what to do") doesn't count.
+ */
 export function keywordEvidence(text: string): Evidence[] {
   const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
   const out: Evidence[] = [];
   for (const skill of CAREER_SKILLS) {
-    const hit = sentences.find((s) => DID_WORDS[skill].some((w) => ` ${s.toLowerCase()} `.includes(w)));
+    const hit = sentences.find((s) =>
+      clauses(s).some((c) => c.polarity !== "neg" && DID_WORDS[skill].some((w) => startsWord(c.text, w)))
+    );
     if (hit) out.push({ skill, quote: hit });
   }
   return out;

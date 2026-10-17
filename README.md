@@ -170,7 +170,8 @@ All test scripts are read-only on the database. See `evals/README.md` for detail
 | Test | Command | Result so far |
 | --- | --- | --- |
 | Growth formula: 20 made-up students × 10 picks | `npm run eval:growth` | With keyword tags (Oct 16): see table below. **Re-run after the AI tags exist.** |
-| Avoid → rules, 20 phrases | `npm run eval:avoid` (`-- --ai` for Claude) | Keyword rules: 19 of 20 correct. AI: run with the key. |
+| Avoid → rules, 20 phrases | `npm run eval:avoid` (`-- --ai` for Claude) | Keyword rules: 20 of 20 correct (19 before the Oct 17 negation update). AI: run with the key. |
+| Avoid → rules, 15 harder "not / but / only" phrases | `npm run eval:avoid -- evals/avoid-phrases-negation.json` | Keyword rules: 15 of 15 correct. AI: run with the key. |
 | Safety check, 20 bad + 20 normal listings | `npm run eval:safety` (`-- --ai`, `-- --real`) | Keyword rules: caught 20 of 20, 0 of 20 false alarms; held 1 of 86 real listings (it does ask volunteers to pay program fees). |
 | Career planner, 10 careers | `npm run eval:career` | 30 of 30 suggested listings are real, open listings. |
 | Skill tags vs. your own tags on 30 listings | `npm run eval:tagger` | **Needs your hand tags** in `evals/tagger-gold.csv` first. |
@@ -178,7 +179,8 @@ All test scripts are read-only on the database. See `evals/README.md` for detail
 | Embeddings, hit rate at 5 | `npm run eval:embeddings` | **Needs 10 friends' favorites** in `evals/favorites.json`. |
 | Learning to rank | `npm run ai:learn-weights -- --dry-run` | 27 applications so far; needs 100. Weights stay 0.6/0.4. |
 
-Growth simulation with keyword tags (before the AI tags):
+Growth simulation with keyword tags (before the AI tags; run Oct 16, before the keyword
+rules were updated on Oct 17, so re-run it for current numbers):
 
 | Average after 10 picks | Balance score | Goal skills reached | Average fit of picks |
 | --- | --- | --- | --- |
@@ -190,6 +192,14 @@ Growth simulation with keyword tags (before the AI tags):
 Honest caveat: the avoid phrases, the safety test listings and the keyword rules were all
 written by the same author (with an AI coding assistant), so those keyword scores are
 optimistic. Write your own new phrases and listings for a fair test.
+
+**How the keyword rules handle "not", "don't" and "but"** (`src/lib/negation.ts`): text is
+split into clauses, and each clause is marked negative ("no", "don't", "can't", "hate",
+"scared of", "allergic"), positive ("love", "fine", "only") or a double negative that means
+yes ("don't mind", "not afraid of", "no problem with"). So "I love animals but kids scare me"
+avoids only kids, "I'm only free 3-6pm" becomes a time window, a reflection saying "I didn't
+talk to anyone" doesn't count as Communication, and "we never ask for your home address"
+doesn't trip the safety check.
 
 ### Fit (the original match score)
 

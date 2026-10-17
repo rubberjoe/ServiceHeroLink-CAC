@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { aiEnabled, askClaude, redactForAI } from "@/lib/ai";
 import { CAUSES, DAYS } from "@/lib/causes";
+import { clauses, startsWord } from "@/lib/negation";
 
 /**
  * Feature 3: make "avoid" really work.
@@ -131,58 +132,131 @@ export async function rulesFromText(text: string): Promise<{ rules: AvoidRules; 
   return { rules: keywordRules(t), source: "keywords" };
 }
 
-/** The simple baseline: word lists and a few time patterns. */
+/**
+ * The simple baseline: word lists and time patterns, read one clause at a time.
+ * Everything typed in the avoid box is something to avoid, except clauses that say what the
+ * student likes ("I love animals", "I don't mind kids"), which are skipped, and clauses that
+ * say what they can only do ("only weekends work", "I'm only free 3-6pm"), which avoid the rest.
+ * Words may use regex; each matches at the start of a word ("art" doesn't fire on "start").
+ */
 const CAUSE_WORDS: Record<string, string[]> = {
-  Animals: ["animal", "dog", "cat", "pet", "zoo", "horse", "fur", "dander"],
-  "Arts & Culture": ["art", "museum", "theater", "theatre", "music"],
-  "Community Service": ["community service"],
-  "Disability Services": ["disab", "special needs"],
-  Education: ["tutor", "teach", "school", "homework", "classroom"],
-  Environment: ["environment", "garden", "trash", "cleanup", "clean-up", "dirt", "planting"],
-  "Family Support": ["family support"],
-  "Food Assistance": ["food", "pantry", "kitchen", "cooking", "meal"],
-  Healthcare: ["hospital", "blood", "needle", "medical", "sick", "nursing"],
-  History: ["history", "historic"],
-  Housing: ["housing", "construction", "build"],
-  "Senior Assistance": ["senior", "elderly", "old people", "nursing home"],
-  "Sports & Recreation": ["sport", "athlet", "soccer", "basketball", "gym"],
-  STEM: ["stem", "coding", "robot", "science"],
-  Veterans: ["veteran", "military"],
-  Youth: ["kid", "child", "toddler", "baby", "babies", "little ones"],
+  Animals: ["animal", "dogs?\\b", "puppy", "puppies", "cats?\\b", "kitten", "pets?\\b", "zoo", "horse", "fur\\b", "dander", "birds?\\b", "reptile", "snake", "rabbit", "litter box", "vet\\b", "veterinar", "shelter animals", "kennel"],
+  "Arts & Culture": ["arts?\\b", "artsy", "crafts?\\b", "painting\\b", "museum", "theater", "theatre", "drama", "music", "concert", "choir", "dance", "dancing", "gallery"],
+  "Community Service": ["community service", "community events?"],
+  "Disability Services": ["disab", "special needs", "wheelchair", "autis", "special olympics"],
+  Education: ["tutor", "teach", "school ?work", "homework", "classroom", "lesson", "reading to", "after-school program"],
+  Environment: ["environment", "garden", "trash", "litter\\b", "cleanup", "clean-up", "clean up", "planting", "plant trees", "weeding", "weeds", "recycl", "compost", "prairie", "trail", "nature", "parks?\\b"],
+  "Family Support": ["family support", "foster", "parenting"],
+  "Food Assistance": ["food", "pantry", "pantries", "soup kitchen", "kitchen", "cooking", "meals?\\b", "groceries", "grocery", "hunger", "serving food", "dishes"],
+  Healthcare: ["hospital", "blood", "needle", "shots?\\b", "medical", "sick people", "sick kids", "illness", "germs", "clinic", "doctor", "nurse", "nursing\\b", "patients?\\b", "hospice", "injur", "vomit", "puke"],
+  History: ["history", "historic", "heritage", "archive"],
+  Housing: ["housing", "construction", "build(?:ing)? houses", "building homes", "habitat", "power tools", "hammer", "roofing", "drywall", "homeless shelter"],
+  "Senior Assistance": ["senior", "elderly", "old people", "old folks", "older people", "older adults", "nursing home", "retirement home", "assisted living", "grandparent"],
+  "Sports & Recreation": ["sports?\\b", "athlet", "soccer", "basketball", "football", "baseball", "softball", "volleyball", "hockey", "tennis", "gym\\b", "running", "races?\\b", "5k", "marathon", "exercise"],
+  STEM: ["stem\\b", "coding", "code\\b", "robot", "science", "math", "engineer", "computer", "tech\\b", "technology"],
+  Veterans: ["veteran", "military", "troops"],
+  Youth: ["kids?\\b", "child", "toddler", "baby", "babies", "little ones", "babysit", "daycare", "day care", "preschool", "teenagers", "camps?\\b", "camp counselor"],
 };
+
+// Words that mean "outdoors" or "indoors" when they show up in what to avoid.
+const OUTDOOR_WORDS = ["outdoor", "outside", "heat\\b", "hot weather", "the sun\\b", "sunburn", "bugs", "insects", "mosquito", "bees\\b", "spiders?", "rain\\b", "cold weather", "the cold\\b", "freezing", "weather", "hay fever", "pollen", "allergy season", "dirt\\b", "dirty", "mud\\b", "muddy", "sweat", "yard ?work", "manual labor"];
+const INDOOR_WORDS = ["indoor", "inside", "stuck in", "cooped up", "office", "desk", "sitting (?:all day|around|still)", "a building", "being indoors"];
 
 function to24(h: number, min: string | undefined, ampm: string | undefined, fallbackPm: boolean) {
   const pm = ampm ? ampm.toLowerCase().startsWith("p") : fallbackPm;
   const hh = (h % 12) + (pm ? 12 : 0);
   return `${String(hh).padStart(2, "0")}:${min ?? "00"}`;
 }
+const TIME = "(\\d{1,2})(?::([0-5]\\d))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)?";
+const NAMED_TIME: Record<string, string> = { noon: "12:00", midnight: "23:59", lunch: "12:00", dinner: "18:00", dark: "19:00", sunset: "19:00" };
+
+// Whole words only. "Sun" and "Wed" are left out as abbreviations ("the sun", "wed" is rare).
+const dayWord = (d: string) => {
+  const full = d.toLowerCase();
+  const short = full.slice(0, 3);
+  return new RegExp(`\\b(${full}${short === "sun" || short === "wed" ? "" : `|${short}`})s?\\b`);
+};
+const WEEKDAYS = DAYS.slice(0, 5);
+const WEEKEND = ["Saturday", "Sunday"];
+
+function daysIn(t: string): string[] {
+  let days = DAYS.filter((d) => dayWord(d).test(t));
+  if (/\bweekends?\b|\bsat(?:urday)?s? (?:and|or|&) sun(?:day)?s?\b/.test(t)) days = days.concat(WEEKEND);
+  if (/\bweekdays?\b|\bweeknights?\b|\bschool (?:nights?|days?)\b|\bduring the week\b|\bmon(?:day)?s? (?:through|thru|to|-) fri(?:day)?s?\b/.test(t)) days = days.concat(WEEKDAYS);
+  return Array.from(new Set(days));
+}
 
 export function keywordRules(text: string): AvoidRules {
-  const t = ` ${text.toLowerCase()} `;
-  // Match at the start of a word, so "art" doesn't fire on "start" or "cat" on "education"
-  const has = (w: string) => new RegExp(`\\b${w.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(t);
-  const avoidCategories = CAUSES.filter((c) => (CAUSE_WORDS[c] ?? []).some(has));
-
+  const avoidCategories = new Set<string>();
+  const avoidDays = new Set<string>();
   let earliestStart: string | null = null;
   let latestEnd: string | null = null;
-  const before = /before\s+(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)?/.exec(t);
-  if (before) earliestStart = to24(Number(before[1]), before[2], before[3], Number(before[1]) < 7);
-  else if (has("morning") || has("early")) earliestStart = has("early") && !has("morning") ? "09:00" : "12:00";
-  const after = /after\s+(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)?/.exec(t);
-  if (after) latestEnd = to24(Number(after[1]), after[2], after[3], Number(after[1]) < 12);
-  else if (has("evening") || has("night") || has("late")) latestEnd = has("evening") ? "17:00" : "20:00";
+  let outdoor = false; // avoid outdoor work
+  let indoor = false; // avoid indoor work
+  const later = (a: string | null, b: string) => (!a || b > a ? b : a);
+  const sooner = (a: string | null, b: string) => (!a || b < a ? b : a);
 
-  // Whole words only. "Sun" is left out as an abbreviation because "the sun" is common.
-  const dayWord = (d: string) => {
-    const full = d.toLowerCase();
-    const short = full.slice(0, 3);
-    return new RegExp(`\\b(${full}${short === "sun" ? "" : `|${short}`})s?\\b`);
-  };
-  let avoidDays = DAYS.filter((d) => dayWord(d).test(t));
-  if (has("weekend")) avoidDays = Array.from(new Set([...avoidDays, "Saturday", "Sunday"]));
-  if (has("weekday") || has("school night") || has("school day")) avoidDays = Array.from(new Set([...avoidDays, ...DAYS.slice(0, 5)]));
+  for (const { text: c, polarity } of clauses(text, "neg")) {
+    const has = (w: string) => startsWord(c, w);
+    const restricts = polarity === "pos" && /\b(?:only|just|free|available|works? for me|can do|best)\b/.test(c);
 
-  const outdoor = ["outdoor", "outside", "heat", "the sun", "bugs", "rain", "cold weather"].some(has);
-  const indoor = ["indoor", "inside", "stuck in", "office"].some(has);
-  return cleanRules({ avoidCategories, earliestStart, latestEnd, avoidDays, indoorOnly: outdoor && !indoor, outdoorOnly: indoor && !outdoor });
+    if (polarity === "pos") {
+      // Something they like is never avoided. "Only …" clauses avoid everything else.
+      if (!restricts) continue;
+      const days = daysIn(c);
+      if (days.length) DAYS.filter((d) => !days.includes(d)).forEach((d) => avoidDays.add(d));
+      const window = new RegExp(`(?:between|from)?\\s*${TIME}\\s*(?:-|to|until|till)\\s*${TIME}`).exec(c);
+      const after = new RegExp(`\\b(?:after|from)\\s+${TIME}`).exec(c);
+      const before = new RegExp(`\\b(?:before|until|till)\\s+${TIME}`).exec(c);
+      if (window) {
+        const endPm = window[6] ? window[6].startsWith("p") : Number(window[4]) < 12;
+        earliestStart = later(earliestStart, to24(Number(window[1]), window[2], window[3] ?? (endPm && Number(window[1]) < Number(window[4]) ? "pm" : undefined), Number(window[1]) < 7));
+        latestEnd = sooner(latestEnd, to24(Number(window[4]), window[5], window[6], Number(window[4]) < 12));
+      } else {
+        if (after) earliestStart = later(earliestStart, to24(Number(after[1]), after[2], after[3], Number(after[1]) < 12));
+        if (before) latestEnd = sooner(latestEnd, to24(Number(before[1]), before[2], before[3], Number(before[1]) < 8));
+      }
+      if (!window && !after && !before) {
+        if (has("mornings?\\b")) latestEnd = sooner(latestEnd, "12:00");
+        if (has("afternoons?\\b")) earliestStart = later(earliestStart, "12:00");
+        if (has("evenings?\\b") || has("nights?\\b")) earliestStart = later(earliestStart, "17:00");
+        if (has("after school")) earliestStart = later(earliestStart, "15:00");
+      }
+      if (OUTDOOR_WORDS.slice(0, 2).some(has)) indoor = true;
+      if (INDOOR_WORDS.slice(0, 2).some(has)) outdoor = true;
+      continue;
+    }
+
+    // A clause to avoid (said so, or nothing said: the box is for things to avoid)
+    CAUSES.filter((cause) => (CAUSE_WORDS[cause] ?? []).some(has)).forEach((cause) => avoidCategories.add(cause));
+
+    const before = new RegExp(`\\b(?:before|earlier than)\\s+${TIME}`).exec(c);
+    const after = new RegExp(`\\b(?:after|past|later than)\\s+${TIME}`).exec(c);
+    const namedBefore = /\b(?:before|earlier than)\s+(noon|lunch)\b/.exec(c);
+    const namedAfter = /\b(?:after|past|later than)\s+(noon|midnight|lunch|dinner|dark|sunset)\b/.exec(c);
+    if (before) earliestStart = later(earliestStart, to24(Number(before[1]), before[2], before[3], Number(before[1]) < 7));
+    else if (namedBefore) earliestStart = later(earliestStart, NAMED_TIME[namedBefore[1]]);
+    else if (has("mornings?\\b") || has("morning person") || has("wake up early") || has("get up early")) earliestStart = later(earliestStart, "12:00");
+    else if (has("early\\b")) earliestStart = later(earliestStart, "09:00");
+    if (after) latestEnd = sooner(latestEnd, to24(Number(after[1]), after[2], after[3], Number(after[1]) < 12));
+    else if (namedAfter) latestEnd = sooner(latestEnd, NAMED_TIME[namedAfter[1]]);
+    else if (has("evenings?\\b")) latestEnd = sooner(latestEnd, "17:00");
+    else if (has("(?<!school )nights?\\b") || has("late\\b") || has("curfew")) latestEnd = sooner(latestEnd, "20:00");
+    if (has("afternoons?\\b") && !after && !before) latestEnd = sooner(latestEnd, "12:00");
+
+    daysIn(c).forEach((d) => avoidDays.add(d));
+    if (OUTDOOR_WORDS.some(has)) outdoor = true;
+    if (INDOOR_WORDS.some(has)) indoor = true;
+  }
+
+  // Avoiding every day of the week would hide everything; that's not what anyone means.
+  const days = avoidDays.size === 7 ? [] : Array.from(avoidDays);
+  return cleanRules({
+    avoidCategories: Array.from(avoidCategories),
+    earliestStart,
+    latestEnd: earliestStart && latestEnd && latestEnd <= earliestStart ? null : latestEnd,
+    avoidDays: days,
+    indoorOnly: outdoor && !indoor,
+    outdoorOnly: indoor && !outdoor,
+  });
 }

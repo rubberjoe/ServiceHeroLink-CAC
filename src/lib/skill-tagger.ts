@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { aiEnabled, askClaude, mapLimit, quoteIsInText } from "@/lib/ai";
 import { CAREER_SKILLS, SKILL_BLURBS, isCareerSkill, type CareerSkill, type SkillTag } from "@/lib/skills";
 import { stripDemoMarker } from "@/lib/utils";
+import { isNegatedAt } from "@/lib/negation";
 
 /**
  * Feature 1: AI skill tags for every listing.
@@ -32,16 +33,25 @@ export function listingText(l: ListingText): string {
 
 // Each entry matches at the start of a word ("tutor" matches "tutoring", "app" does not match "apply").
 const SKILL_WORDS: Record<CareerSkill, string[]> = {
-  Communication: ["greet", "answer questions", "talk", "speak", "tours?\\b", "guided?\\b", "guides\\b", "explain", "read to", "phone", "welcom", "shoppers", "visitor", "guests", "patrons", "translat", "present", "customer"],
-  Teamwork: ["team", "together", "alongside", "crew", "group", "sort", "pack", "stock", "set ?up", "assist staff", "support staff", "help staff"],
-  Leadership: ["lead", "coach", "mentor", "teach", "supervis", "organiz(?:e|es|ing)\\b", "coordinat", "train(?:s|ing)?\\b", "captain", "tutor"],
-  "Critical thinking": ["problem", "solv", "plan(?:s|ning)?\\b", "research", "decid", "troubleshoot", "analyz", "science", "data\\b"],
-  Professionalism: ["orientation", "background check", "reliab", "commit", "on time", "punctual", "responsib", "confidential", "training required", "dependab"],
-  Technology: ["computer", "tech\\b", "technolog", "digital", "website", "social media", "data entry", "software", "apps?\\b", "coding", "photo", "video"],
-  "Equity & inclusion": ["disabilit", "special needs", "divers", "refugee", "immigrant", "seniors?\\b", "elderly", "inclusi", "accessib", "low-income", "in need", "homeless", "veteran", "neighbors"],
-  "Career & self-development": ["learn", "gain experience", "career", "develop", "explor", "hands-on", "skills"],
+  Communication: ["greet", "answer questions", "talk", "speak", "tours?\\b", "guided?\\b", "guides\\b", "explain", "read to", "phone", "welcom", "shoppers", "visitor", "guests", "patrons", "translat", "present", "customer", "interact", "check-?in", "front desk", "chat with", "engage with", "conversation", "assist (?:visitors|guests|patrons|clients|shoppers)", "outreach", "informat(?:ion|ive) (?:table|booth)"],
+  Teamwork: ["team", "together", "alongside", "crew", "group", "sort", "pack", "stock", "set ?up", "assist staff", "support staff", "help staff", "collaborat", "cooperat", "work with (?:other|staff|fellow)", "fellow volunteers", "assembl", "distribut", "event support"],
+  Leadership: ["lead", "coach", "mentor", "teach", "supervis", "organiz(?:e|es|ing)\\b", "coordinat", "train(?:s|ing)? (?:new|other|volunteers|kids|children|students)", "captain", "tutor", "role model", "oversee", "in charge", "run (?:a|the) (?:station|table|activity|game)"],
+  "Critical thinking": ["problem", "solv", "plan(?:s|ning)?\\b", "research", "decid", "troubleshoot", "analyz", "science", "data\\b", "experiment", "evaluat", "assess", "figure out", "creative"],
+  Professionalism: ["orientation", "background check", "reliab", "commit", "on time", "punctual", "responsib", "confidential", "training required", "dependab", "dress code", "attend (?:a )?training", "consistent", "follow (?:safety )?(?:rules|procedures|guidelines|instructions)", "minimum of \\d", "every week", "weekly shift"],
+  Technology: ["computer", "tech\\b", "technolog", "digital", "website", "social media", "data entry", "software", "apps?\\b", "coding", "photo", "video", "spreadsheet", "database", "tablet", "laptop", "excel", "graphic design", "online (?:tools|platform|forms?|database)"],
+  "Equity & inclusion": ["disabilit", "special needs", "divers", "refugee", "immigrant", "seniors?\\b", "elderly", "inclusi", "accessib", "low-income", "in need", "homeless", "veteran", "neighbors", "bilingual", "spanish", "underserved", "families facing", "food insecur", "all backgrounds", "cultures", "multicultural", "cross-cultural", "wheelchair"],
+  "Career & self-development": ["learn", "gain experience", "career", "develop", "explor", "hands-on", "skills", "resume", "résumé", "letter of recommendation", "reference", "certificat", "internship", "behind the scenes"],
 };
-const wordRe = (w: string) => new RegExp(`\\b${w}`, "i");
+const wordRe = (w: string) => new RegExp(`\\b${w}`, "gi");
+
+// "No tutoring experience needed" still means the role tutors; only a negated keyword with no
+// such prerequisite wording after it ("no phone calls", "not a teaching role") is dropped.
+const PREREQ_AFTER = /^[\w\s-]{0,30}\b(?:experience|required|necessary|needed|expected|a must)\b/i;
+function liveMatches(w: string, text: string): RegExpExecArray[] {
+  return Array.from(text.matchAll(wordRe(w))).filter(
+    (m) => !isNegatedAt(text, m.index!) || PREREQ_AFTER.test(text.slice(m.index! + m[0].length))
+  ) as RegExpExecArray[];
+}
 
 const OUTDOOR = ["outdoor", "outside", "park", "garden", "trail", "prairie", "river", "creek", "forest", "farm", "cleanup", "clean-up", "planting", "restoration", "nature", "field"];
 const INDOOR = ["library", "museum", "hospital", "pantry", "office", "kitchen", "store", "shop", "warehouse", "classroom", "indoor", "center", "gallery"];
@@ -56,7 +66,10 @@ export function keywordTags(l: ListingText): TagResult {
   const text = listingText(l);
   const tags: SkillTag[] = [];
   for (const skill of CAREER_SKILLS) {
-    const hits = SKILL_WORDS[skill].map((w) => wordRe(w).exec(text)).filter((m): m is RegExpExecArray => !!m);
+    const hits = SKILL_WORDS[skill]
+      .map((w) => liveMatches(w, text)[0])
+      .filter((m): m is RegExpExecArray => !!m)
+      .sort((a, b) => a.index - b.index);
     if (!hits.length) continue;
     // Evidence: the whole word that matched, straight from the listing text
     const first = hits[0];
@@ -131,14 +144,27 @@ export async function saveTags(opportunityId: string, r: TagResult) {
   });
 }
 
+// Bump this when SKILL_WORDS changes, so the next deploy re-tags listings with the new rules.
+const KEYWORD_RULES_UPDATED = new Date("2026-10-17T18:45:00Z");
+
 /**
  * Tags every listing that has no tags yet. When the AI is available it also re-tags
  * listings that were only tagged by keyword rules, so adding the API key upgrades them all.
+ * Without it, listings tagged by an older version of the keyword rules are re-tagged.
  */
 export async function tagAllListings(opts: { force?: boolean } = {}) {
   const useAi = aiEnabled();
   const listings = await prisma.volunteerOpportunity.findMany({
-    where: opts.force ? {} : { OR: [{ skillTags: null }, ...(useAi ? [{ skillTagSource: { not: "ai" } }] : [])] },
+    where: opts.force
+      ? {}
+      : {
+          OR: [
+            { skillTags: null },
+            useAi
+              ? { skillTagSource: { not: "ai" } }
+              : { skillTagSource: "keywords", skillTaggedAt: { lt: KEYWORD_RULES_UPDATED } },
+          ],
+        },
     select: { id: true, title: true, description: true, requirements: true },
   });
   let ai = 0;

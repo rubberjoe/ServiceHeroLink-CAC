@@ -5,12 +5,14 @@
  *
  *   npx tsx scripts/eval-avoid.ts            keyword reader (no API key needed)
  *   npx tsx scripts/eval-avoid.ts --ai       Claude (needs ANTHROPIC_API_KEY)
+ *   npx tsx scripts/eval-avoid.ts evals/avoid-phrases-negation.json   15 harder "not / but / only" phrases
  */
 import fs from "fs";
 import { cleanRules, keywordRules, rulesFromText, type AvoidRules } from "../src/lib/avoid";
 
 type Case = { text: string; expect: Partial<AvoidRules> };
-const cases: Case[] = JSON.parse(fs.readFileSync("evals/avoid-phrases.json", "utf8"));
+const file = process.argv.slice(2).find((a) => a.endsWith(".json")) ?? "evals/avoid-phrases.json";
+const cases: Case[] = JSON.parse(fs.readFileSync(file, "utf8"));
 
 const norm = (r: AvoidRules) => JSON.stringify({ ...r, avoidCategories: [...r.avoidCategories].sort(), avoidDays: [...r.avoidDays].sort() });
 

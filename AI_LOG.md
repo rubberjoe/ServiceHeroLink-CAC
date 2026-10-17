@@ -67,6 +67,26 @@ These tests compare the AI with **your** judgment, so the assistant did not fill
 hand-tag 30 listings (`evals/tagger-gold.csv`), 20 real reflections from friends, and 10
 friends' favorite listings. See `evals/README.md`.
 
+## October 17, 2026: smarter keyword rules (before the API key)
+
+**Asked for:** make the no-key keyword rules understand "not", "don't" and similar words, and
+add more keywords.
+
+- New `src/lib/negation.ts`: splits text into clauses and marks each negative, positive or
+  double negative ("don't mind"). Used by the avoid reader, the profile reader, reflections,
+  skill tags and the safety check.
+- Avoid reader: "only …" clauses ("only weekends", "only free 3-6pm") avoid everything else;
+  liked things are never avoided; more words for causes, times ("before noon", "past dinner")
+  and indoor/outdoor. 20 of 20 on the original phrases (was 19), 15 of 15 on 15 new harder ones
+  (`evals/avoid-phrases-negation.json`, also written by the assistant).
+- Profile reader: "love animals but hate sports" picks animals only; "free weekends but not
+  Sundays" picks Saturday; word-start matching ("art" no longer fires on "start").
+- Skill tags: "training provided" no longer counts as Leadership (6 wrong tags removed on the
+  30 sample listings); negated keywords skipped unless they describe a prerequisite ("no
+  tutoring experience needed" still counts). Deploy re-tags listings with the new rules.
+- Safety: "we never ask for your home address" and "no alcohol" no longer flag; still 20 of 20
+  caught and 0 of 20 false alarms.
+
 ### What you changed yourself
 
 _Add your own entries here._

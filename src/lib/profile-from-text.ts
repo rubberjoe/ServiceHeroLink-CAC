@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 import { DAYS, TIMES } from "@/lib/causes";
 import { aiEnabled, askClaude, redactForAI } from "@/lib/ai";
 import { CAREER_SKILLS, cleanGoalSkills, type CareerSkill } from "@/lib/skills";
+import { clauses, normalize, startsWord } from "@/lib/negation";
 
 export type ParsedProfile = {
   age: number | null;
@@ -70,47 +71,61 @@ async function withClaude(text: string, categories: string[], skills: string[]):
 }
 
 // Words that point to a cause, for the no-key fallback. Keys are lowercase category names.
+// Each word matches at the start of a word ("art" doesn't fire on "start"); words may use regex.
 const CAUSE_WORDS: Record<string, string[]> = {
-  animals: ["animal", "dog", "cat", "pet", "zoo", "horse", "wildlife"],
-  environment: ["environment", "nature", "outdoor", "outside", "park", "tree", "garden", "climate", "clean"],
-  education: ["tutor", "teach", "school", "read", "math", "science", "homework", "stem"],
-  youth: ["kid", "child", "youth", "camp", "mentor"],
-  "food assistance": ["food", "pantry", "meal", "hunger", "cook", "kitchen"],
-  healthcare: ["hospital", "health", "medical", "doctor", "nurse"],
-  "senior assistance": ["senior", "elderly", "older", "grandparent", "nursing home"],
-  "arts & culture": ["art", "music", "museum", "paint", "theater", "draw"],
-  history: ["history", "museum", "historic"],
-  "sports & recreation": ["sport", "soccer", "basketball", "baseball", "coach", "recreation", "game"],
-  stem: ["stem", "science", "coding", "robot", "engineer", "computer"],
-  housing: ["housing", "habitat", "build homes", "homeless"],
+  animals: ["animal", "dogs?\\b", "puppy", "puppies", "cats?\\b", "kitten", "pets?\\b", "zoo", "horse", "wildlife", "birds?\\b", "vet\\b", "veterinar"],
+  environment: ["environment", "nature", "outdoor", "outside", "parks?\\b", "trees?\\b", "garden", "climate", "clean ?up", "recycl", "planet", "earth\\b", "hiking", "trail"],
+  education: ["tutor", "teach", "(?<!after )(?<!after-)school", "read(?:ing)?\\b", "math", "homework", "library", "books?\\b"],
+  youth: ["kids?\\b", "child", "youth", "camps?\\b", "mentor", "little ones", "babysit"],
+  "food assistance": ["food", "pantry", "pantries", "meals?\\b", "hunger", "cook", "kitchen", "bak(?:e|ing)\\b"],
+  healthcare: ["hospital", "health", "medical", "medicine", "doctor", "nurs(?:e|ing)\\b", "pre-?med", "clinic"],
+  "senior assistance": ["senior", "elderly", "older (?:people|adults)", "grandparent", "nursing home", "retirement home"],
+  "arts & culture": ["arts?\\b", "artist", "music", "museum", "paint", "theater", "theatre", "draw", "drama", "dance", "crafts?\\b", "photograph", "sing"],
+  history: ["history", "museum", "historic", "heritage"],
+  "sports & recreation": ["sports?\\b", "soccer", "basketball", "baseball", "softball", "football", "volleyball", "tennis", "hockey", "swim", "coach", "recreation", "athlet", "running"],
+  stem: ["stem\\b", "science", "coding", "code\\b", "robot", "engineer", "computer", "tech\\b", "technology", "math"],
+  housing: ["housing", "habitat", "build(?:ing)? homes", "homeless", "construction"],
   veterans: ["veteran", "military"],
-  "disability services": ["disab", "special needs", "accessib"],
-  "community service": ["community", "neighbor", "help out"],
+  "disability services": ["disab", "special needs", "accessib", "wheelchair", "special olympics", "autis"],
+  "community service": ["community", "neighbor", "help out", "helping people"],
 };
 const SKILL_WORDS: Record<string, string[]> = {
-  "animal care": ["animal", "dog", "pet"],
-  driving: ["drive", "driving", "license", "car"],
-  leadership: ["lead", "captain", "president"],
+  "animal care": ["animal", "dogs?\\b", "pets?\\b", "cats?\\b"],
+  driving: ["drive", "driving", "driver'?s? licen", "licen[cs]e", "my car\\b", "have a car"],
+  leadership: ["lead", "captain", "president", "in charge"],
   teamwork: ["team"],
-  "customer service": ["customer", "cashier", "retail"],
-  organization: ["organiz", "sort"],
+  "customer service": ["customer", "cashier", "retail", "barista", "waiter", "waitress", "server\\b"],
+  organization: ["organiz", "sort", "organis"],
   lifting: ["lift", "strong", "heavy"],
-  "outdoor work": ["outdoor", "outside", "garden"],
-  sports: ["sport", "soccer", "basketball"],
+  "outdoor work": ["outdoor", "outside", "garden", "yard ?work"],
+  sports: ["sports?\\b", "soccer", "basketball", "football", "baseball"],
 };
 
 function withKeywords(text: string, categories: string[], skills: string[]): ParsedProfile {
-  const t = ` ${text.toLowerCase()} `;
-  const has = (w: string) => t.includes(w);
-  const interests = categories.filter((c) => (CAUSE_WORDS[c.toLowerCase()] ?? [c.toLowerCase()]).some(has));
-  const skillHits = skills.filter((s) => (SKILL_WORDS[s.toLowerCase()] ?? [s.toLowerCase()]).some(has));
+  const t = normalize(text);
+  const has = (w: string) => startsWord(t, w);
+  // Read one clause at a time: "I love animals but hate sports" → animals only;
+  // "I don't have a license" → no driving; "free weekends but not Sundays" → Saturday.
+  const parts = clauses(text, "pos");
+  const liked = parts.filter((c) => c.polarity !== "neg");
+  const disliked = parts.filter((c) => c.polarity === "neg");
+  const inLiked = (words: string[]) => liked.some((c) => words.some((w) => startsWord(c.text, w)));
+  const inDisliked = (words: string[]) => disliked.some((c) => words.some((w) => startsWord(c.text, w)));
+  const interests = categories.filter((c) => inLiked(CAUSE_WORDS[c.toLowerCase()] ?? [c.toLowerCase()]));
+  const skillHits = skills.filter((s) => inLiked(SKILL_WORDS[s.toLowerCase()] ?? [s.toLowerCase()]));
 
-  let days = DAYS.filter((d) => has(d.toLowerCase()) || has(d.toLowerCase().slice(0, 3) + " "));
-  if (has("weekend")) days = Array.from(new Set([...days, "Saturday", "Sunday"]));
-  if (has("weekday") || has("after school")) days = Array.from(new Set([...days, ...DAYS.slice(0, 5)]));
-  const times = TIMES.filter((x) => has(x)).concat(has("after school") && !has("afternoon") ? ["afternoon" as const] : []);
+  const dayWords = (d: string) => [`${d.toLowerCase()}s?\\b`, ...(d === "Sunday" || d === "Wednesday" ? [] : [`${d.toLowerCase().slice(0, 3)}\\b`])];
+  const groupOf = (d: string) => (DAYS.indexOf(d) >= 5 ? ["weekends?\\b"] : ["weekdays?\\b", "after school", "school days?\\b", "during the week"]);
+  const days = DAYS.filter((d) => {
+    const own = dayWords(d);
+    if (inDisliked(own)) return false; // "but not Sundays"
+    return inLiked(own) || (inLiked(groupOf(d)) && !inDisliked(groupOf(d)));
+  });
+  const times = TIMES.filter((x) => inLiked([`${x}s?\\b`]) && !inDisliked([`${x}s?\\b`])).concat(
+    inLiked(["after school"]) && !has("afternoons?\\b") ? ["afternoon" as const] : []
+  );
 
-  const age = Number(/\b(1[0-9]|[2-9][0-9])\s*(?:years?\s*old|yo\b|y\/o)/.exec(t)?.[1] ?? /\bi'?m\s+(1[0-9])\b/.exec(t)?.[1] ?? NaN);
+  const age = Number(/\b(1[0-9]|[2-9][0-9])\s*(?:years?\s*old|yo\b|y\/o)/.exec(t)?.[1] ?? /\bi am\s+(1[0-9])\b/.exec(t)?.[1] ?? NaN);
   const zip = /\b(\d{5})\b/.exec(t)?.[1] ?? null;
   const travel = Number(/(\d{1,2})\s*(?:mi\b|miles?)/.exec(t)?.[1] ?? NaN);
 
@@ -127,27 +142,36 @@ function withKeywords(text: string, categories: string[], skills: string[]): Par
     times,
     travel: Number.isFinite(travel) ? Math.min(50, Math.max(1, travel)) : null,
     summary: bits.length ? `Got it: ${bits.join(" and ")}.` : "I couldn't pick much out of that. Try mentioning causes you like and the days you're free.",
-    goalSkills: keywordGoals(t),
+    goalSkills: keywordGoals(text),
     source: "keywords",
   };
 }
 
-// "I want to get better at public speaking" → Communication. Only counts after a wanting phrase.
+// "I want to get better at public speaking" → Communication. Only counts in a sentence with a
+// wanting phrase, and never in a clause that refuses it ("I don't want to lead").
 const GOAL_WORDS: [CareerSkill, string[]][] = [
-  ["Communication", ["public speaking", "speaking", "talking to people", "communicat"]],
-  ["Leadership", ["lead", "in charge"]],
-  ["Teamwork", ["teamwork", "working with others", "team"]],
-  ["Technology", ["tech", "coding", "computer"]],
-  ["Critical thinking", ["problem solving", "problem-solving", "critical thinking", "decision"]],
-  ["Professionalism", ["responsib", "on time", "professional", "time management"]],
-  ["Equity & inclusion", ["inclusion", "different backgrounds", "diversity"]],
-  ["Career & self-development", ["career", "figure out what i want", "future job"]],
+  ["Communication", ["public speaking", "speaking", "speak up", "talking to (?:people|strangers|adults)", "communicat", "presentations?\\b", "presenting", "shy\\b", "conversations?\\b", "confiden"]],
+  ["Leadership", ["lead", "in charge", "mentor", "take charge", "being a role model"]],
+  ["Teamwork", ["teamwork", "working with others", "work with others", "team", "collaborat", "cooperat"]],
+  ["Technology", ["tech\\b", "technology", "coding", "code\\b", "computer", "programming", "software", "digital"]],
+  ["Critical thinking", ["problem solving", "problem-solving", "solving problems", "critical thinking", "decision", "think on my feet", "planning"]],
+  ["Professionalism", ["responsib", "on time", "professional", "time management", "reliab", "organized", "work ethic"]],
+  ["Equity & inclusion", ["inclusion", "inclusive", "different backgrounds", "different cultures", "diversity", "empathy", "understanding others"]],
+  ["Career & self-development", ["career", "figure out what i want", "future job", "college", "resume", "résumé", "experience\\b"]],
 ];
+const WANTING = /\b(?:want to|would like to|hope to|trying to|try to|wish i|get better|improve|learn|work on|practice|grow|build|develop|gain|become|be better|more confident|goal)\b/;
+const REFUSING = /\b(?:not want|not interested|no interest|never want|hate|do not like|would rather not)\b/;
 
-function keywordGoals(t: string): CareerSkill[] {
-  const m = /(want to|wanna|get better at|improve|learn|work on|practice)\s+([^.!?]*)/.exec(t);
-  if (!m) return [];
-  return GOAL_WORDS.filter(([, words]) => words.some((w) => m[2].includes(w)))
-    .map(([s]) => s)
-    .slice(0, 3);
+function keywordGoals(text: string): CareerSkill[] {
+  const found = new Set<CareerSkill>();
+  for (const sentence of normalize(text).split(/[.!?\n]+/)) {
+    if (!WANTING.test(sentence)) continue;
+    // "I'm shy and want to get better at talking to people": the shy part counts, the
+    // refusing part of "I want to lead but don't want to code" does not.
+    for (const c of clauses(sentence)) {
+      if (REFUSING.test(c.text)) continue;
+      for (const [skill, words] of GOAL_WORDS) if (words.some((w) => startsWord(c.text, w))) found.add(skill);
+    }
+  }
+  return Array.from(found).slice(0, 3);
 }
