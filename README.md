@@ -23,6 +23,10 @@ DATABASE_URL=<your postgres url>
 
 Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
 
+If one of the URL settings points at a different `*.onrender.com` name (such as the old
+`serviceherolink.onrender.com`, which returns 404), `next.config.mjs` replaces it with the
+address above, so sign-in and links still work. Fixing the setting on Render is still cleaner.
+
 ## Quick start (local)
 
 ```bash
@@ -155,6 +159,14 @@ photographs a paper flyer and the form fills itself; our code rejects past dates
 code, never the AI) · **D. Learning to rank** (learns the fit/growth weights from real
 applications once there are at least 100, and only saves them if they beat 0.6/0.4 on students
 it didn't train on).
+
+**Student flyer scanner** (`/scan-flyer`, `src/lib/flyer-match.ts`). A student photographs a
+flyer they found (or types it in when the AI is off). Our code compares it with every open
+listing (organization name, title, date, place, cause, and meaning via the embedding model) and
+shows up to 3 matches with the reasons, so the student can sign up there and get verified hours.
+If none fits, they can save it as a **private plan** (`PersonalPlan` table): only that student
+sees it, on My Shifts and in their calendar file. Hours from private plans are shown on My Hours
+as "not verified" and never count toward verified hours or skill growth.
 
 ### Privacy
 

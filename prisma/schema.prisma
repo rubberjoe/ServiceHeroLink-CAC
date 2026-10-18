@@ -79,6 +79,7 @@ model StudentProfile {
   volunteerHours  VolunteerHour[]
   shiftAssignments ShiftAssignment[]
   reflections     Reflection[]
+  personalPlans   PersonalPlan[]
 
   // AI growth features (see src/lib/skills.ts and src/lib/recommend.ts)
   goalSkills      String?  // JSON: 2-3 of the 8 career skills the student wants to build
@@ -451,4 +452,30 @@ model AppSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// A volunteer opportunity a student found on their own (for example on a paper flyer) and
+/// saved just for themselves. Only that student sees it; it is not a public listing.
+model PersonalPlan {
+  id               String    @id @default(cuid())
+  studentId        String    // StudentProfile.id
+  title            String
+  organizationName String?
+  description      String?
+  address          String?
+  city             String?
+  state            String?
+  zipCode          String?
+  date             DateTime?
+  startTime        String?   // "HH:MM"
+  endTime          String?   // "HH:MM"
+  status           String    @default("PLANNED") // PLANNED | DONE | CANCELLED
+  hours            Float?    // what the student says they did; never counted as verified
+  source           String    @default("manual") // flyer | manual
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  student          StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
 }

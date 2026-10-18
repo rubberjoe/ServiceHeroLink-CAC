@@ -50,6 +50,7 @@ export function Navbar() {
           { href: "/dashboard", label: "Dashboard", more: true },
           { href: "/applications", label: "My Applications", more: true },
           { href: "/my-shifts", label: "My Shifts", more: true },
+          { href: "/scan-flyer", label: "Scan a flyer", more: true },
           { href: "/organizations", label: "Organizations", more: true },
           { href: "/stories", label: "Student stories", more: true },
           { href: "/quickstart", label: "Quick start", more: true },

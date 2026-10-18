@@ -6,11 +6,13 @@ import { CAUSES, DAYS } from "@/lib/causes";
  * Add-on B: snap a flyer, get a listing. Small organizations post on paper flyers, not in
  * apps. The AI reads a photo of the flyer and fills in the listing form; our code checks the
  * answer (no dates in the past, a real 5-digit ZIP, sane times and ages) and the organization
- * reviews everything before tapping Post.
+ * reviews everything before tapping Post. Students use the same reader to look up a flyer they
+ * found (see flyer-match.ts).
  */
 
 const FlyerSchema = z.object({
   title: z.string().describe("A short listing title, like 'Food Pantry Volunteer'"),
+  organizationName: z.string().nullable().describe("The organization or group running it, exactly as on the flyer, or null"),
   description: z.string().describe("2-4 sentences describing what volunteers will do, using the flyer's information only"),
   requirements: z.string().nullable().describe("Requirements stated on the flyer (age, training, what to bring), or null"),
   address: z.string().nullable(),
@@ -29,6 +31,7 @@ const FlyerSchema = z.object({
 
 export type FlyerFields = {
   title: string;
+  organizationName: string;
   description: string;
   requirements: string;
   address: string;
@@ -54,7 +57,7 @@ export async function readFlyer(dataUrl: string, today = new Date()): Promise<{ 
 
   const out = await askClaude(
     FlyerSchema,
-    "You read a photo of a volunteer flyer and fill in a listing form for the organization to review. " +
+    "You read a photo of a volunteer flyer and fill in a volunteer listing form for a person to review. " +
       `Today is ${today.toISOString().slice(0, 10)}. Only use what is on the flyer; leave a field null or empty if it isn't there. ` +
       "Do not include personal phone numbers or emails in the description.",
     [
@@ -96,6 +99,7 @@ export async function readFlyer(dataUrl: string, today = new Date()): Promise<{ 
   return {
     fields: {
       title: out.title.trim().slice(0, 200),
+      organizationName: (out.organizationName ?? "").trim().slice(0, 200),
       description: out.description.trim().slice(0, 2000),
       requirements: (out.requirements ?? "").trim(),
       address: (out.address ?? "").trim(),

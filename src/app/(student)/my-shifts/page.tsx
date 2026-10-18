@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { formatShiftDate, formatTimeRange } from "@/lib/shifts";
+import { PersonalPlans } from "@/components/PersonalPlans";
 
 export default function MyShiftsPage() {
   const { data: session, status } = useSession();
@@ -135,6 +136,8 @@ export default function MyShiftsPage() {
             </div>
           </>
         )}
+
+        {session?.user?.role === "STUDENT" && <PersonalPlans />}
       </main>
     </div>
   );

@@ -39,6 +39,7 @@ function useCountUp(target: number) {
 export default function HoursPage() {
   const [items, setItems] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
+  const [ownPlanHours, setOwnPlanHours] = useState(0);
   const [loading, setLoading] = useState(true);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [streak, setStreak] = useState(0);
@@ -70,6 +71,7 @@ export default function HoursPage() {
       .then((d) => {
         setItems(d.items || []);
         setTotal(d.totalHours || 0);
+        setOwnPlanHours(d.ownPlanHours || 0);
         setStreak(d.streakWeeks || 0);
         setSkillHours(d.skillHours || {});
         setBalanceScore(d.balance || 0);
@@ -154,6 +156,11 @@ export default function HoursPage() {
               <p className="text-sm text-slate-500">Total verified hours</p>
               <p className="text-5xl font-bold text-brand-700">{shown}</p>
               <p className="text-xs text-slate-500">of a {goal}-hour goal</p>
+              {ownPlanHours > 0 && (
+                <p className="mt-1 text-xs text-slate-500">
+                  {`Plus ${ownPlanHours} ${ownPlanHours === 1 ? "hour" : "hours"} from your own plans (not verified)`}
+                </p>
+              )}
             </div>
             <div className="ml-auto text-right">
               <p className="text-sm text-slate-500">Level</p>

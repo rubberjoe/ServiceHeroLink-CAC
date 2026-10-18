@@ -22,13 +22,15 @@ export async function GET() {
   }
 
   const oppInclude = { organization: { select: { name: true } } } as const;
-  const [rows, logged, profile] = await Promise.all([
+  const [rows, logged, profile, ownPlans] = await Promise.all([
     prisma.shiftAssignment.findMany({
       where: { studentId, status: "COMPLETED" },
       include: { shift: { include: { opportunity: { include: oppInclude } } } },
     }),
     prisma.volunteerHour.findMany({ where: { studentId, verified: true }, include: { opportunity: { include: oppInclude } } }),
     prisma.studentProfile.findUnique({ where: { id: studentId }, select: { goalSkills: true } }),
+    // The student's own plans (flyers they found): shown separately, never counted as verified
+    prisma.personalPlan.aggregate({ where: { studentId, status: "DONE" }, _sum: { hours: true } }),
   ]);
 
   const items = [
@@ -81,6 +83,7 @@ export async function GET() {
   return NextResponse.json({
     items: items.map(({ tags, ...i }) => ({ ...i, skills: tags.map((t) => t.skill) })),
     totalHours,
+    ownPlanHours: Math.round((ownPlans._sum.hours ?? 0) * 100) / 100,
     badges,
     streakWeeks,
     skillHours: roundHours(skillHours),

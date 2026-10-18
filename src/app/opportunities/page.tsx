@@ -69,6 +69,10 @@ export default function OpportunitiesPage() {
           <p className="mt-1 text-slate-600">
             Search and filter by what matters to you. Match scores are calculated from your profile.
           </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Saw a volunteer flyer somewhere?{" "}
+            <Link href="/scan-flyer" className="font-medium text-brand-700 underline">Scan it</Link> to see if it&apos;s here.
+          </p>
         </div>
 
         {/* Search & filters */}

@@ -87,6 +87,26 @@ add more keywords.
 - Safety: "we never ask for your home address" and "no alcohol" no longer flag; still 20 of 20
   caught and 0 of 20 false alarms.
 
+## October 18, 2026: org Opportunities page, student flyer scanner, URL fix
+
+**Asked for:** fix the organization "Opportunities" page (it was "not found"); let students
+scan a flyer, check for a similar listing on the site, and otherwise save it just for
+themselves; make every redirect use volunteermatch-mbnl.onrender.com.
+
+- `/org-dashboard/opportunities` was linked from the menu but never built. New page lists the
+  organization's listings with status filters and Close / Reopen / Publish
+  (`src/app/api/org/opportunities/[id]`). Flagged listings go back to admin review, never
+  straight live. A check of all 157 internal links found no other dead ones.
+- Student flyer scanner: `/scan-flyer`, `src/lib/flyer-match.ts`, `src/lib/personal-plans.ts`,
+  `src/app/api/student/flyer`, `src/app/api/student/plans`, `src/components/PersonalPlans.tsx`,
+  migration `20261018120000_personal_plans`. The flyer reader now also reads the organization's name.
+- URL fix: the Render settings pointed at serviceherolink.onrender.com (404), so sign-in sent
+  people to a dead page. `next.config.mjs` and `src/lib/app-url.ts` now replace any other
+  `*.onrender.com` address with volunteermatch-mbnl.
+- Tested on a copy of the production data: 30 of 30 end-to-end checks passed (other students
+  can't see or delete a plan, other organizations can't close a listing, plans never become
+  public listings, own-plan hours stay out of verified totals).
+
 ### What you changed yourself
 
 _Add your own entries here._
