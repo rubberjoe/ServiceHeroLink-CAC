@@ -8,7 +8,6 @@ import { calculateMatch } from "@/lib/matching";
  * that match that profile best. Additive and idempotent. Fictional people, demo use only.
  */
 
-const DEMO_MARKER = "[DEMO SEED]";
 export const DEMO_STUDENT_PASSWORD = "CHANGE_ME_student";
 
 const WEEKEND = { Saturday: ["morning", "afternoon"], Sunday: ["afternoon"] };
@@ -90,7 +89,7 @@ export async function seedDemoStudents() {
               latitude: lat,
               longitude: lng,
               travelDistance: p.travel,
-              bio: `${DEMO_MARKER} Fictional demo student. Not a real person.`,
+              bio: "Fictional demo student. Not a real person.",
               interests: JSON.stringify(p.interests),
               skills: JSON.stringify(p.skills),
               preferredCategories: JSON.stringify(p.interests),
@@ -127,7 +126,7 @@ export async function seedDemoStudents() {
           status: "SUBMITTED",
           matchScore: m.score,
           matchReasons: JSON.stringify(m.reasons),
-          message: `${DEMO_MARKER} Registered automatically based on this student's profile.`,
+          message: "Registered automatically based on this student's profile.",
         },
       });
       registrations++;

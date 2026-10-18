@@ -3,6 +3,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCoordsFromZip } from "@/lib/matching";
+import { cleanGoalSkills } from "@/lib/skills";
+import { describeRules, parseStoredRules, rulesFromText } from "@/lib/avoid";
+import { embedProfile } from "@/lib/embeddings";
+import { stripDemoMarker } from "@/lib/utils";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -32,6 +36,11 @@ export async function GET() {
     availableTimes: profile.availableTimes
       ? JSON.parse(profile.availableTimes)
       : {},
+    goalSkills: cleanGoalSkills(safeJson(profile.goalSkills, [])),
+    avoidText: profile.avoidText ?? "",
+    avoidRules: describeRules(parseStoredRules(profile.avoidRules)),
+    bio: stripDemoMarker(profile.bio),
+    embedding: undefined,
     name: profile.user.name,
     email: profile.user.email,
   });
@@ -44,6 +53,16 @@ export async function PUT(req: NextRequest) {
   }
 
   const body = await req.json();
+
+  // Avoid: the AI (or keyword reader) turns the words into rules once, here; matching applies them.
+  let avoid: { avoidText?: string | null; avoidRules?: string | null } = {};
+  let avoidSource: string | null = null;
+  if (typeof body.avoidText === "string") {
+    const text = body.avoidText.trim().slice(0, 500);
+    const parsed = await rulesFromText(text);
+    avoidSource = text ? parsed.source : null;
+    avoid = { avoidText: text || null, avoidRules: text ? JSON.stringify(parsed.rules) : null };
+  }
   const coords = body.zipCode ? getCoordsFromZip(body.zipCode) : null;
 
   const profile = await prisma.studentProfile.update({
@@ -71,8 +90,13 @@ export async function PUT(req: NextRequest) {
       school: typeof body.school === "string" ? body.school.trim().slice(0, 80) || null : undefined,
       leaderboardOptIn: typeof body.leaderboardOptIn === "boolean" ? body.leaderboardOptIn : undefined,
       urgentAlerts: typeof body.urgentAlerts === "boolean" ? body.urgentAlerts : undefined,
+      goalSkills: Array.isArray(body.goalSkills) ? JSON.stringify(cleanGoalSkills(body.goalSkills)) : undefined,
+      ...avoid,
     },
   });
+
+  // Refresh the meaning vector used for matching (feature 4). Never blocks saving.
+  await embedProfile(profile.id).catch((err) => console.error("Profile embedding failed:", err));
 
   if (body.name) {
     await prisma.user.update({
@@ -81,5 +105,18 @@ export async function PUT(req: NextRequest) {
     });
   }
 
-  return NextResponse.json(profile);
+  return NextResponse.json({
+    ok: true,
+    goalSkills: cleanGoalSkills(safeJson(profile.goalSkills, [])),
+    avoidRules: describeRules(parseStoredRules(profile.avoidRules)),
+    avoidSource,
+  });
+}
+
+function safeJson<T>(raw: string | null | undefined, fallback: T): T {
+  try {
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
 }

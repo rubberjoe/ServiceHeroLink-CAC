@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/verification", label: "Verification queue" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/opportunities", label: "Opportunities" },
+  { href: "/admin/ai", label: "AI tools" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/audit-log", label: "Audit log" },
 ];

@@ -15,10 +15,20 @@
     "db:safe-push": "tsx scripts/db-deploy.ts",
     "db:migrate": "prisma migrate deploy",
     "db:baseline": "prisma migrate resolve --applied 20250924120000_baseline",
-    "db:seed:demo": "tsx prisma/seed-dupage-demo.ts"
+    "db:seed:demo": "tsx prisma/seed-dupage-demo.ts",
+    "eval:tagger-sheet": "tsx scripts/make-tagger-sheet.ts",
+    "eval:tagger": "tsx scripts/eval-tagger.ts",
+    "eval:growth": "tsx scripts/simulate-growth.ts",
+    "eval:avoid": "tsx scripts/eval-avoid.ts",
+    "eval:safety": "tsx scripts/eval-safety.ts",
+    "eval:reflections": "tsx scripts/eval-reflections.ts",
+    "eval:embeddings": "tsx scripts/eval-embeddings.ts",
+    "eval:career": "tsx scripts/eval-career.ts",
+    "ai:learn-weights": "tsx scripts/learn-weights.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.132.1",
+    "@huggingface/transformers": "3.8.1",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",

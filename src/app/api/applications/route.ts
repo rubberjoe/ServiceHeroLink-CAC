@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateMatch } from "@/lib/matching";
 import { DEMO_STATUS, isDemoEmail } from "@/lib/demo";
+import { loadStudentContext, scoreListing } from "@/lib/recommend";
 
 export async function POST(req: NextRequest) {
   try {
@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const match = calculateMatch(profile, opp);
+    const ctx = await loadStudentContext(profile);
+    const match = ctx ? scoreListing(ctx, opp) : { score: null, reasons: [] as string[] };
 
     const application = await prisma.application.create({
       data: {

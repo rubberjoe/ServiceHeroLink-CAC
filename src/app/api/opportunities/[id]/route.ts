@@ -3,7 +3,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ratingSummary } from "@/lib/ratings";
-import { calculateMatch, getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { getCoordsFromZip, haversineDistance } from "@/lib/matching";
+import { loadStudentContext, scoreListing, SCORING_INCLUDE } from "@/lib/recommend";
+import { parseSkillTags } from "@/lib/skills";
+import { stripDemoMarker } from "@/lib/utils";
 
 export async function GET(
   _req: NextRequest,
@@ -13,11 +16,7 @@ export async function GET(
     const session = await getServerSession(authOptions);
     const opp = await prisma.volunteerOpportunity.findUnique({
       where: { id: params.id },
-      include: {
-        organization: true,
-        categories: { include: { category: true } },
-        requiredSkills: { include: { skill: true } },
-      },
+      include: SCORING_INCLUDE,
     });
 
     if (!opp) {
@@ -25,6 +24,9 @@ export async function GET(
     }
 
     let matchScore: number | null = null;
+    let fitScore: number | null = null;
+    let growthScore: number | null = null;
+    let hiddenBecause: string | null = null;
     let matchReasons: string[] = [];
     let matchBreakdown: { label: string; earned: number; weight: number }[] = [];
     let distance: number | null = null;
@@ -33,14 +35,17 @@ export async function GET(
     let applicationStatus: string | null = null;
 
     if (session?.user?.studentProfileId) {
-      const profile = await prisma.studentProfile.findUnique({
-        where: { id: session.user.studentProfileId },
-      });
-      if (profile) {
-        const match = calculateMatch(profile, opp);
-        matchScore = match.score;
-        matchReasons = match.reasons;
-        matchBreakdown = match.breakdown ?? [];
+      const ctx = await loadStudentContext(session.user.studentProfileId);
+      const profile = ctx?.profile;
+      if (ctx && profile) {
+        const scored = scoreListing(ctx, opp);
+        matchScore = scored.score;
+        fitScore = scored.fit;
+        growthScore = scored.growth;
+        matchReasons = scored.reasons;
+        matchBreakdown = scored.breakdown;
+        // Opened directly (e.g. from a link): show it, but say why it's left out of recommendations
+        hiddenBecause = scored.hiddenBecause;
 
         if (!opp.isRemote && profile.zipCode && opp.zipCode) {
           const s = getCoordsFromZip(profile.zipCode);
@@ -79,13 +84,13 @@ export async function GET(
     return NextResponse.json({
       id: opp.id,
       title: opp.title,
-      description: opp.description,
-      requirements: opp.requirements,
+      description: stripDemoMarker(opp.description),
+      requirements: stripDemoMarker(opp.requirements) || null,
       organization: {
         id: opp.organization.id,
         name: opp.organization.name,
         slug: (opp.organization as any).slug,
-        description: opp.organization.description,
+        description: stripDemoMarker(opp.organization.description),
         email: opp.organization.email,
         phone: opp.organization.phone,
         city: opp.organization.city,
@@ -114,7 +119,13 @@ export async function GET(
         name: s.skill.name,
         required: s.isRequired,
       })),
+      careerSkills: parseSkillTags(opp.skillTags),
+      skillTagSource: opp.skillTagSource,
+      setting: opp.setting,
       matchScore,
+      fitScore,
+      growthScore,
+      hiddenBecause,
       matchReasons,
       matchBreakdown,
       distance,

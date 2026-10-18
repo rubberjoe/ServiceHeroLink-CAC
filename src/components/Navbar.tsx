@@ -48,6 +48,7 @@ export function Navbar() {
           { href: "/squad", label: "Squad" },
           { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },
+          { href: "/growth", label: "Skill Growth" },
           { href: "/recap", label: "My Year", more: true },
           { href: "/leaderboard", label: "School leaderboard", more: true },
           { href: "/dashboard", label: "Dashboard", more: true },

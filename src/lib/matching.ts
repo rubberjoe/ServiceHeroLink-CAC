@@ -1,4 +1,6 @@
 import { StudentProfile, VolunteerOpportunity, Skill, Category } from "@prisma/client";
+import { canonicalCauses } from "@/lib/causes";
+import { careerSkillsFromHave } from "@/lib/skills";
 
 export interface MatchResult {
   score: number;
@@ -94,9 +96,18 @@ export function haversineDistance(
   return Math.round(R * c * 10) / 10;
 }
 
+/** Optional extra signals from the AI features; the score works without them. */
+export interface MatchExtras {
+  /** Meaning similarity between profile and listing, already scaled 0-1 for this student (feature 4). */
+  semantic?: number | null;
+  /** Career skills the listing builds (feature 1 tags). */
+  listingCareerSkills?: { skill: string; level: number }[];
+}
+
 export function calculateMatch(
   student: StudentProfile,
-  opportunity: OpportunityWithRelations
+  opportunity: OpportunityWithRelations,
+  extras: MatchExtras = {}
 ): MatchResult {
   const reasons: string[] = [];
   let totalWeight = 0;
@@ -111,41 +122,34 @@ export function calculateMatch(
   };
 
   // 1. Interests / Categories (weight: 25)
-  const studentInterests = parseJsonArray(student.interests).map((i) =>
-    i.toLowerCase()
+  // Both sides use the canonical cause names, so "Sports" and "Recreation" are one thing.
+  const studentCauses = new Set(
+    canonicalCauses([
+      ...parseJsonArray(student.interests),
+      ...parseJsonArray(student.preferredCategories),
+    ]).map((c) => c.toLowerCase())
   );
-  const preferredCats = parseJsonArray(student.preferredCategories).map((c) =>
-    c.toLowerCase()
+  const oppCategories = canonicalCauses(
+    opportunity.categories?.map((c) => c.category.name) || []
   );
-  const oppCategories =
-    opportunity.categories?.map((c) => c.category.name.toLowerCase()) || [];
 
   const interestWeight = 25;
   totalWeight += interestWeight;
+  let catFit = 0.3; // partial if no categories
   if (oppCategories.length > 0) {
-    const matchingCats = oppCategories.filter(
-      (c) =>
-        studentInterests.some((i) => i.includes(c) || c.includes(i)) ||
-        preferredCats.some((p) => p.includes(c) || c.includes(p))
-    );
+    const matchingCats = oppCategories.filter((c) => studentCauses.has(c.toLowerCase()));
+    catFit = matchingCats.length / oppCategories.length;
     if (matchingCats.length > 0) {
-      const catScore =
-        (matchingCats.length / Math.max(oppCategories.length, 1)) *
-        interestWeight;
-      earnedScore += catScore;
-      const catNames =
-        opportunity.categories
-          ?.filter((c) =>
-            matchingCats.includes(c.category.name.toLowerCase())
-          )
-          .map((c) => c.category.name)
-          .slice(0, 2) || [];
-      reasons.push(
-        `Matches your interest in ${catNames.join(" & ")}`
-      );
+      reasons.push(`Matches your interest in ${matchingCats.slice(0, 2).join(" & ")}`);
     }
+  }
+  // Blend in meaning-based similarity when both sides have an embedding (feature 4)
+  if (extras.semantic != null) {
+    const sem = Math.max(0, Math.min(1, extras.semantic));
+    earnedScore += interestWeight * (0.5 * catFit + 0.5 * sem);
+    if (sem >= 0.7) reasons.push("Close to what you wrote about yourself");
   } else {
-    earnedScore += interestWeight * 0.3; // partial if no categories
+    earnedScore += interestWeight * catFit;
   }
 
   snap("Interests");
@@ -206,6 +210,18 @@ export function calculateMatch(
     }
 
     earnedScore += Math.min(skillScore, skillWeight);
+  } else if (studentSkills.length > 0 && extras.listingCareerSkills?.length) {
+    // No hand-entered skills on the listing: compare the career skills it builds (AI tags)
+    // with the career skills behind what the student is already good at.
+    const have = new Set(careerSkillsFromHave(studentSkills));
+    const tags = extras.listingCareerSkills;
+    const total = tags.reduce((t, s) => t + s.level, 0);
+    const overlap = tags.filter((s) => have.has(s.skill as never));
+    const share = total ? overlap.reduce((t, s) => t + s.level, 0) / total : 0;
+    earnedScore += skillWeight * (0.3 + 0.7 * share);
+    if (overlap.length) {
+      reasons.push(`Uses what you're good at: ${overlap.map((s) => s.skill).slice(0, 2).join(", ")}`);
+    }
   } else {
     earnedScore += skillWeight * 0.5;
   }

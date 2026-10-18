@@ -1,0 +1,149 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { toJSONSchema, type z } from "zod/v4";
+
+/**
+ * One place for every AI call in the app. Claude when ANTHROPIC_API_KEY is set, otherwise
+ * Google Gemini when GEMINI_API_KEY is set (AI_PROVIDER=gemini|claude picks one when both are).
+ *
+ * - The model only ever turns words into data with a fixed JSON shape (structured output).
+ *   Our own code checks that data and makes every decision.
+ * - Every feature has a non-AI fallback, so the site works with no ANTHROPIC_API_KEY.
+ * - Privacy: callers send only the text the task needs (a listing description, a
+ *   reflection), never a student's name or email. Student-typed text goes through
+ *   redactForAI() first so a ZIP code, email or phone number typed into it never leaves.
+ */
+
+const CLAUDE_MODEL = "claude-opus-5-5";
+// Tried in order: Gemini often answers "high demand" (503) on one model while another is free
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.7-flash").split(",").map((m) => m.trim()).filter(Boolean);
+
+export function aiProvider(): "claude" | "gemini" | null {
+  const claude = !!process.env.ANTHROPIC_API_KEY;
+  const gemini = !!process.env.GEMINI_API_KEY;
+  if (process.env.AI_PROVIDER === "gemini" && gemini) return "gemini";
+  if (process.env.AI_PROVIDER === "claude" && claude) return "claude";
+  return claude ? "claude" : gemini ? "gemini" : null;
+}
+
+/** The model name shown on /admin → AI tools. */
+export const AI_MODEL = aiProvider() === "gemini" ? GEMINI_MODELS[0] : CLAUDE_MODEL;
+
+export function aiEnabled(): boolean {
+  return aiProvider() !== null;
+}
+
+let client: Anthropic | null = null;
+function getClient() {
+  client ??= new Anthropic();
+  return client;
+}
+
+type Content = Anthropic.Beta.BetaContentBlockParam[];
+
+export async function askClaude<T extends z.ZodType>(
+  schema: T,
+  system: string,
+  content: string | Content,
+  opts: { maxTokens?: number; effort?: "low" | "medium" | "high" } = {}
+): Promise<z.infer<T>> {
+  if (aiProvider() === "gemini") return askGemini(schema, system, content, opts);
+  const res = await getClient().beta.messages.parse({
+    model: CLAUDE_MODEL,
+    max_tokens: opts.maxTokens ?? 4000,
+    output_config: { effort: opts.effort ?? "low", format: betaZodOutputFormat(schema) },
+    // If the main model declines, the API retries on a fallback model instead of failing.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system,
+    messages: [{ role: "user", content }],
+  });
+  const p = res.stop_reason === "refusal" ? null : res.parsed_output;
+  if (!p) throw new Error(`No parsed output (stop_reason: ${res.stop_reason})`);
+  return p as z.infer<T>;
+}
+
+/**
+ * Same contract as the Claude path: the model must return JSON matching `schema`, and the
+ * result is validated with the same zod schema, so callers can't tell the providers apart.
+ */
+async function askGemini<T extends z.ZodType>(
+  schema: T,
+  system: string,
+  content: string | Content,
+  opts: { maxTokens?: number }
+): Promise<z.infer<T>> {
+  const parts = (typeof content === "string" ? [{ type: "text", text: content } as const] : content).map((b) => {
+    if (b.type === "text") return { text: b.text };
+    if (b.type === "image" && b.source.type === "base64") return { inlineData: { mimeType: b.source.media_type, data: b.source.data } };
+    throw new Error(`Gemini path can't send a ${b.type} block`);
+  });
+  const { $schema: _drop, ...jsonSchema } = toJSONSchema(schema) as Record<string, unknown>;
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts }],
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: jsonSchema, maxOutputTokens: opts.maxTokens ?? 4000 },
+  });
+
+  let lastError = "";
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        body,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+        if (!text) throw new Error(`No output from ${model} (finishReason: ${data.candidates?.[0]?.finishReason ?? "none"})`);
+        return schema.parse(JSON.parse(text)) as z.infer<T>;
+      }
+      lastError = `${model}: ${res.status} ${data.error?.message ?? ""}`.slice(0, 300);
+      // Busy or rate-limited: wait briefly, then retry or move on to the next model
+      if (res.status === 429 || res.status >= 500) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      else break;
+    }
+  }
+  throw new Error(`Gemini request failed (${lastError})`);
+}
+
+/** Removes ZIP codes, emails, phone numbers and street addresses from student-typed text. */
+export function redactForAI(text: string): string {
+  return text
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email]")
+    .replace(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/g, "[phone]")
+    .replace(/\b\d{1,5}\s+\w+(\s\w+)?\s(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|ct|court)\b\.?/gi, "[address]")
+    .replace(/\b\d{5}(-\d{4})?\b/g, "[zip]");
+}
+
+/**
+ * The hallucination guard: a quote the model gives as evidence must really appear in the
+ * source text. Compares case-insensitively and ignores differences in spacing and quote marks.
+ */
+export function quoteIsInText(quote: string, text: string): boolean {
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+  const q = norm(quote).replace(/^["'.\s]+|["'.\s]+$/g, "");
+  return q.length >= 4 && norm(text).includes(q);
+}
+
+/** Runs async jobs with at most `limit` running at once. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i], i);
+      }
+    })
+  );
+  return out;
+}

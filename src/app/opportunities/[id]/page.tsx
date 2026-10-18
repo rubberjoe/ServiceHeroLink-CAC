@@ -50,6 +50,12 @@ interface OppDetail {
   categories: string[];
   skills: { name: string; required: boolean }[];
   matchScore?: number;
+  fitScore?: number;
+  growthScore?: number;
+  hiddenBecause?: string | null;
+  careerSkills?: { skill: string; level: number; evidence: string }[];
+  skillTagSource?: string | null;
+  verificationStatus?: string | null;
   matchReasons?: string[];
   matchBreakdown?: { label: string; earned: number; weight: number }[];
   distance?: number;
@@ -185,7 +191,7 @@ export default function OpportunityDetailPage() {
                 </h1>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-lg text-slate-600">
                   {opp.organization.name}
-                  <VerifiedBadge status={(opp as any).verificationStatus} />
+                  <VerifiedBadge status={opp.verificationStatus} />
                 </p>
               </div>
               {opp.matchScore != null && (
@@ -196,6 +202,13 @@ export default function OpportunityDetailPage() {
                 </div>
               )}
             </div>
+
+            {opp.hiddenBecause && (
+              <p className="mt-4 rounded-lg bg-amber-50 px-4 py-2 text-sm text-amber-900">
+                This listing is hidden from your recommendations because of your avoid rules: {opp.hiddenBecause.toLowerCase()}.{" "}
+                <Link href="/profile" className="font-medium underline">Change them</Link>
+              </p>
+            )}
 
             {opp.matchScore != null && (
               <div className="mt-6 flex flex-col items-center gap-6 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center">
@@ -211,8 +224,14 @@ export default function OpportunityDetailPage() {
                       ))}
                     </ul>
                   )}
-                  <p className="mt-3 text-xs text-slate-500">
-                    Each point on the chart is one part of your profile. The further it reaches, the better that part fits.
+                  {opp.fitScore != null && opp.growthScore != null && (
+                    <p className="mt-3 text-sm text-slate-700">
+                      <span className="font-medium">Fit {opp.fitScore}</span> (how well it suits you) and{" "}
+                      <span className="font-medium">Growth {opp.growthScore}</span> (how much it builds the skills you want) make {opp.matchScore}%.
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-slate-500">
+                    Each point on the chart is one part of the score. The further it reaches, the better that part fits.
                   </p>
                 </div>
               </div>
@@ -278,9 +297,31 @@ export default function OpportunityDetailPage() {
               </section>
             )}
 
+            {opp.careerSkills && opp.careerSkills.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold text-slate-900">Skills this builds</h2>
+                <ul className="mt-2 space-y-2">
+                  {opp.careerSkills.map((t) => (
+                    <li key={t.skill} className="text-sm text-slate-700">
+                      <span className="font-medium text-slate-900">{t.skill}</span>{" "}
+                      <span className="text-brand-600" aria-label={`${["", "a little", "some", "a lot"][t.level]}`}>
+                        {"●".repeat(t.level)}<span className="text-slate-300">{"●".repeat(3 - t.level)}</span>
+                      </span>
+                      {t.evidence && <span className="text-slate-500">: <q className="italic">{t.evidence}</q></span>}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-slate-400">
+                  {opp.skillTagSource === "ai"
+                    ? "Tagged by AI. Each quote was checked to really appear in this listing."
+                    : "Tagged by keyword rules."}
+                </p>
+              </section>
+            )}
+
             {opp.skills.length > 0 && (
               <section>
-                <h2 className="text-lg font-semibold text-slate-900">Skills</h2>
+                <h2 className="text-lg font-semibold text-slate-900">Helpful skills to have</h2>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {opp.skills.map((s) => (
                     <span
@@ -304,11 +345,9 @@ export default function OpportunityDetailPage() {
               <h2 className="text-lg font-semibold text-slate-900">
                 Organization
               </h2>
-              <p className="mt-1 font-medium text-slate-800">
+              <p className="mt-1 flex flex-wrap items-center gap-2 font-medium text-slate-800">
                 {opp.organization.name}
-              </p>
-              <p className="mt-1 text-xs text-amber-700 bg-amber-50 inline-block rounded px-2 py-0.5">
-                Organization not independently verified
+                <VerifiedBadge status={opp.verificationStatus} />
               </p>
               {opp.organization.description && (
                 <p className="mt-2 text-sm text-slate-600">
