@@ -104,7 +104,7 @@ async function askGemini<T extends z.ZodType>(
         // Tolerate a ```json fence when the schema went in the instructions
         return schema.parse(JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""))) as z.infer<T>;
       }
-      lastError = `${model}: ${res.status} ${data.error?.message ?? ""}`.slice(0, 300);
+      lastError = `${model}: ${res.status} ${quotaDetails(data.error) || data.error?.message || ""}`.slice(0, 300);
       console.error("Gemini error:", lastError);
       if (res.status === 400 && strict && /schema|json|field|invalid argument/i.test(data.error?.message ?? "")) {
         strict = false; // Gemini rejected the schema itself: retry with it in the instructions
@@ -140,6 +140,16 @@ async function geminiSlot() {
     }
     await new Promise((r) => setTimeout(r, wait));
   }
+}
+
+/** For quota errors, which limit was hit (per minute / per day / not free) and when to retry. */
+function quotaDetails(err: { details?: { "@type"?: string; violations?: { quotaId?: string; quotaValue?: string }[]; retryDelay?: string }[] } | undefined) {
+  const parts: string[] = [];
+  for (const d of err?.details ?? []) {
+    for (const v of d.violations ?? []) if (v.quotaId) parts.push(`${v.quotaId}${v.quotaValue != null ? ` (limit ${v.quotaValue})` : ""}`);
+    if (d.retryDelay) parts.push(`retry in ${d.retryDelay}`);
+  }
+  return parts.length ? `quota exceeded: ${parts.join(", ")}` : "";
 }
 
 /** zod's JSON Schema, trimmed to what Gemini accepts (no $schema, no ±2^53 integer bounds). */
