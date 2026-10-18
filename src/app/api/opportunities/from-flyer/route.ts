@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     return NextResponse.json(result);
   } catch (err) {
     console.error("Flyer reading failed:", err);
-    return NextResponse.json({ error: "Something went wrong reading that flyer. Try again." }, { status: 500 });
+    // Organizations only: show the AI's reason (no keys or personal data in it) so problems can be fixed
+    const reason = err instanceof Error ? err.message.slice(0, 200) : "unknown";
+    return NextResponse.json({ error: `Something went wrong reading that flyer. Try again. (Details: ${reason})` }, { status: 500 });
   }
 }

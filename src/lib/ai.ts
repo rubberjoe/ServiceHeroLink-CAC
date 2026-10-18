@@ -78,34 +78,59 @@ async function askGemini<T extends z.ZodType>(
     if (b.type === "image" && b.source.type === "base64") return { inlineData: { mimeType: b.source.media_type, data: b.source.data } };
     throw new Error(`Gemini path can't send a ${b.type} block`);
   });
-  const { $schema: _drop, ...jsonSchema } = toJSONSchema(schema) as Record<string, unknown>;
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts }],
-    generationConfig: { responseMimeType: "application/json", responseJsonSchema: jsonSchema, maxOutputTokens: opts.maxTokens ?? 4000 },
-  });
+  const jsonSchema = geminiSchema(toJSONSchema(schema));
+  const request = (strict: boolean) =>
+    JSON.stringify({
+      // Without a strict schema, the schema goes into the instructions instead
+      systemInstruction: { parts: [{ text: strict ? system : `${system}\n\nReply with only JSON matching this JSON Schema:\n${JSON.stringify(jsonSchema)}` }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", ...(strict ? { responseJsonSchema: jsonSchema } : {}), maxOutputTokens: opts.maxTokens ?? 4000 },
+    });
 
   let lastError = "";
+  let strict = true;
   for (const model of GEMINI_MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-        body,
+        body: request(strict),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
         if (!text) throw new Error(`No output from ${model} (finishReason: ${data.candidates?.[0]?.finishReason ?? "none"})`);
-        return schema.parse(JSON.parse(text)) as z.infer<T>;
+        // Tolerate a ```json fence when the schema went in the instructions
+        return schema.parse(JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""))) as z.infer<T>;
       }
       lastError = `${model}: ${res.status} ${data.error?.message ?? ""}`.slice(0, 300);
+      console.error("Gemini error:", lastError);
+      if (res.status === 400 && strict && /schema|json|field|invalid argument/i.test(data.error?.message ?? "")) {
+        strict = false; // Gemini rejected the schema itself: retry with it in the instructions
+        continue;
+      }
       // Busy or rate-limited: wait briefly, then retry or move on to the next model
       if (res.status === 429 || res.status >= 500) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
       else break;
     }
   }
   throw new Error(`Gemini request failed (${lastError})`);
+}
+
+/** zod's JSON Schema, trimmed to what Gemini accepts (no $schema, no ±2^53 integer bounds). */
+function geminiSchema(node: unknown): Record<string, unknown> {
+  const walk = (n: unknown): unknown => {
+    if (Array.isArray(n)) return n.map(walk);
+    if (!n || typeof n !== "object") return n;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(n)) {
+      if (k === "$schema") continue;
+      if ((k === "minimum" || k === "maximum") && typeof v === "number" && Math.abs(v) >= Number.MAX_SAFE_INTEGER) continue;
+      out[k] = walk(v);
+    }
+    return out;
+  };
+  return walk(node) as Record<string, unknown>;
 }
 
 /** Removes ZIP codes, emails, phone numbers and street addresses from student-typed text. */
