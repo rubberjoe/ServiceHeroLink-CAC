@@ -122,17 +122,23 @@ async function askGemini<T extends z.ZodType>(
 
 // The free Gemini tier allows ~10 requests a minute; stay under it (GEMINI_RPM to change)
 const GEMINI_RPM = Math.max(1, Number(process.env.GEMINI_RPM) || 8);
+// ...and leave a short gap between requests so they never go out in a burst
+const GEMINI_MIN_GAP_MS = Math.max(0, Number(process.env.GEMINI_MIN_GAP_MS ?? 2000));
 const sent: number[] = [];
-/** Waits until another Gemini request fits in the last minute's budget. */
+/** Waits until another Gemini request fits: at least the minimum gap since the last one, and within the minute's budget. */
 async function geminiSlot() {
   for (;;) {
     const now = Date.now();
     while (sent.length && now - sent[0] >= 60000) sent.shift();
-    if (sent.length < GEMINI_RPM) {
+    const last = sent[sent.length - 1];
+    const gapWait = last === undefined ? 0 : last + GEMINI_MIN_GAP_MS - now;
+    const minuteWait = sent.length < GEMINI_RPM ? 0 : 60000 - (now - sent[0]) + 50;
+    const wait = Math.max(gapWait, minuteWait);
+    if (wait <= 0) {
       sent.push(now);
       return;
     }
-    await new Promise((r) => setTimeout(r, 60000 - (now - sent[0]) + 50));
+    await new Promise((r) => setTimeout(r, wait));
   }
 }
 
