@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import { prisma } from "@/lib/prisma";
-import { aiEnabled, askClaude, mapLimit, quoteIsInText } from "@/lib/ai";
+import { aiEnabled, aiProvider, askClaude, mapLimit, quoteIsInText } from "@/lib/ai";
 import { CAREER_SKILLS, SKILL_BLURBS, isCareerSkill, type CareerSkill, type SkillTag } from "@/lib/skills";
 import { stripDemoMarker } from "@/lib/utils";
 import { isNegatedAt } from "@/lib/negation";
@@ -166,7 +166,17 @@ export async function tagAllListings(opts: { force?: boolean } = {}) {
           ],
         },
     select: { id: true, title: true, description: true, requirements: true },
+    orderBy: { createdAt: "desc" },
   });
+  // Gemini's free tier is ~10 requests a minute: upgrade a small batch per deploy (newest first)
+  // instead of every listing at once. Untagged listings still all get keyword tags now.
+  if (useAi && !opts.force && aiProvider() === "gemini") {
+    const cap = Math.max(0, Number(process.env.GEMINI_TAGS_PER_DEPLOY ?? 8));
+    const untagged = listings.filter((_, i) => i >= cap);
+    const keep = new Set((await prisma.volunteerOpportunity.findMany({ where: { id: { in: untagged.map((l) => l.id) }, skillTags: null }, select: { id: true } })).map((l) => l.id));
+    for (const l of untagged.filter((l) => keep.has(l.id))) await saveTags(l.id, keywordTags(l));
+    listings.splice(cap);
+  }
   let ai = 0;
   let keywords = 0;
   await mapLimit(listings, 4, async (l) => {

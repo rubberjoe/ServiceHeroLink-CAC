@@ -91,6 +91,7 @@ async function askGemini<T extends z.ZodType>(
   let strict = true;
   for (const model of GEMINI_MODELS) {
     for (let attempt = 0; attempt < 3; attempt++) {
+      await geminiSlot();
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
@@ -109,12 +110,30 @@ async function askGemini<T extends z.ZodType>(
         strict = false; // Gemini rejected the schema itself: retry with it in the instructions
         continue;
       }
-      // Busy or rate-limited: wait briefly, then retry or move on to the next model
-      if (res.status === 429 || res.status >= 500) await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      // Out of quota: retrying only burns more of it, so go straight to the next model (own quota)
+      if (res.status === 429) break;
+      // Busy: wait briefly and retry
+      if (res.status >= 500 && attempt < 1) await new Promise((r) => setTimeout(r, 1500));
       else break;
     }
   }
   throw new Error(`Gemini request failed (${lastError})`);
+}
+
+// The free Gemini tier allows ~10 requests a minute; stay under it (GEMINI_RPM to change)
+const GEMINI_RPM = Math.max(1, Number(process.env.GEMINI_RPM) || 8);
+const sent: number[] = [];
+/** Waits until another Gemini request fits in the last minute's budget. */
+async function geminiSlot() {
+  for (;;) {
+    const now = Date.now();
+    while (sent.length && now - sent[0] >= 60000) sent.shift();
+    if (sent.length < GEMINI_RPM) {
+      sent.push(now);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 60000 - (now - sent[0]) + 50));
+  }
 }
 
 /** zod's JSON Schema, trimmed to what Gemini accepts (no $schema, no ±2^53 integer bounds). */

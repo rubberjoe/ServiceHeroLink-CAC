@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { FlyerLoading } from "@/components/FlyerLoading";
 import { CATEGORIES, DAYS_OF_WEEK, SKILLS } from "@/lib/utils";
 
 /** Shrinks a photo in the browser so uploads stay small (longest side 1600px, JPEG). */
@@ -36,6 +37,8 @@ export default function NewOpportunityPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const flyerAbort = useRef<AbortController | null>(null);
   const [flyerNote, setFlyerNote] = useState<{ ok: boolean; warnings: string[]; text?: string } | null>(null);
   const [held, setHeld] = useState<{ label: string; evidence: string }[] | null>(null);
   const [form, setForm] = useState({
@@ -108,12 +111,17 @@ export default function NewOpportunityPage() {
     if (!file) return;
     setReading(true);
     setFlyerNote(null);
+    setPreview(null);
+    const ctl = new AbortController();
+    flyerAbort.current = ctl;
     try {
       const image = await shrinkImage(file);
+      setPreview(image);
       const res = await fetch("/api/opportunities/from-flyer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image }),
+        signal: ctl.signal,
       });
       const d = await res.json();
       if (!res.ok) {
@@ -140,9 +148,10 @@ export default function NewOpportunityPage() {
       }));
       setFlyerNote({ ok: true, warnings: d.warnings || [] });
     } catch {
-      setFlyerNote({ ok: false, warnings: [], text: "Couldn't read that flyer." });
+      if (!ctl.signal.aborted) setFlyerNote({ ok: false, warnings: [], text: "Couldn't read that flyer." });
     } finally {
       setReading(false);
+      flyerAbort.current = null;
     }
   }
 
@@ -179,6 +188,7 @@ export default function NewOpportunityPage() {
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={reading}
               onChange={(e) => { readFlyer(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
+          {reading && <FlyerLoading image={preview} onCancel={() => flyerAbort.current?.abort()} />}
           {flyerNote && (
             <div role="status" className={`mt-3 text-sm ${flyerNote.ok ? "text-brand-800" : "text-red-700"}`}>
               {flyerNote.ok ? "Filled in from your flyer. Please check every field." : flyerNote.text}
