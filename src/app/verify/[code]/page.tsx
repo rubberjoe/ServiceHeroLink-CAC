@@ -44,6 +44,7 @@ export default async function VerifyPage({ params }: { params: { code: string } 
                 ["Volunteer", profile!.user.name],
                 ["Hours certified", `${claim!.hours} verified hours`],
                 ["Organization", org?.name ?? "All organizations"],
+                ...(claim!.skill ? [["Skill / cause", claim!.skill]] : []),
                 ["Period", period],
                 ["Issued", fmt(claim!.issued)],
               ].map(([k, v]) => (

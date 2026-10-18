@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { StudentsSay } from "@/components/StudentsSay";
 import { Building2, MapPin, Globe, ExternalLink } from "lucide-react";
 
 export default function OrgProfilePage() {
@@ -73,6 +74,7 @@ export default function OrgProfilePage() {
             {org.tagline && (
               <p className="mt-1 text-slate-600">{org.tagline}</p>
             )}
+            <StudentsSay summary={org.ratings} className="mt-2" />
             <div className="mt-2 flex flex-wrap gap-3 text-sm text-slate-500">
               {(org.city || org.state) && (
                 <span className="flex items-center gap-1">

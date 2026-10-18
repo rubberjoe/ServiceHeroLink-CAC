@@ -157,7 +157,7 @@ export const ES_GROWTH: Record<string, string> = {
   "Scan a volunteer flyer you saw at school, a store or a library. We'll check whether it's already on ServiceHeroLink. If it isn't, you can save it as your own plan. Only you will see it.":
     "Escanea un volante de voluntariado que viste en la escuela, una tienda o una biblioteca. Revisaremos si ya está en ServiceHeroLink. Si no está, puedes guardarlo como tu propio plan. Solo tú lo verás.",
   "Reading the flyer...": "Leyendo el volante...", "Take or upload a photo": "Toma o sube una foto",
-  "We'll read the details off the flyer for you.": "Leeremos los detalles del volante por ti.",
+  "Take a picture, or pick a saved image. We'll read the details off the flyer for you.": "Toma una foto o elige una imagen guardada. Leeremos los detalles del volante por ti.",
   "Photo reading isn't on yet": "La lectura de fotos aún no está activada",
   "It turns on when the site's AI is set up. You can type the details in for now.": "Se activa cuando la IA del sitio esté configurada. Por ahora puedes escribir los detalles.",
   "Type it in instead": "Escríbelo en su lugar", "Copy the name, date and place from the flyer.": "Copia el nombre, la fecha y el lugar del volante.",

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession, requireAdmin, writeAuditLog, sanitizeText } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { isDemoEmail } from "@/lib/demo";
 
 const reportSchema = z.object({
   type: z.enum([
@@ -22,6 +23,9 @@ export async function POST(req: NextRequest) {
   const auth = await requireSession();
   if (auth.error || !auth.user) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  if (isDemoEmail(auth.user.email)) {
+    return NextResponse.json({ error: "Reports are turned off for demo accounts." }, { status: 403 });
   }
 
   try {

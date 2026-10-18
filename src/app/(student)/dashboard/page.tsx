@@ -7,7 +7,8 @@ import { OpportunityCard } from "@/components/OpportunityCard";
 import { getCoordsFromZip, haversineDistance } from "@/lib/matching";
 import { loadStudentContext, rankListings, SCORING_INCLUDE } from "@/lib/recommend";
 import Link from "next/link";
-import { Clock, Bookmark, FileText, ArrowRight } from "lucide-react";
+import { Clock, Bookmark, FileText, ArrowRight, Flame, Target } from "lucide-react";
+import { completedShifts, sumHours, weekStreak } from "@/lib/impact";
 
 export default async function StudentDashboard() {
   const session = await getServerSession(authOptions);
@@ -69,7 +70,11 @@ export default async function StudentDashboard() {
       };
     });
 
-  const totalHours = profile.volunteerHours.reduce((sum, h) => sum + h.hours, 0);
+  // Verified hours come from completed shifts, same as My Hours and certificates
+  const done = await completedShifts(profile.id);
+  const totalHours = sumHours(done);
+  const streak = weekStreak(done.map((d) => d.date));
+  const goalPct = profile.hourGoal ? Math.min(100, Math.round((totalHours / profile.hourGoal) * 100)) : null;
   const pendingApps = profile.applications.filter(
     (a) => a.status === "SUBMITTED" || a.status === "REVIEWING"
   );
@@ -96,7 +101,7 @@ export default async function StudentDashboard() {
             </div>
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalHours.toFixed(1)}</p>
-              <p className="text-sm text-slate-500">Volunteer hours</p>
+              <p className="text-sm text-slate-500"><Link href="/hours" className="hover:underline">Verified hours</Link></p>
             </div>
           </div>
           <div className="card flex items-center gap-4 p-5">
@@ -119,6 +124,44 @@ export default async function StudentDashboard() {
               <p className="text-sm text-slate-500">Saved opportunities</p>
             </div>
           </div>
+        </div>
+
+        {/* Streak + goal */}
+        <div className="mb-10 grid gap-4 sm:grid-cols-2">
+          <Link href="/hours" className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+              <Flame className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{streak.current}-week streak</p>
+              <p className="text-sm text-slate-500">
+                {streak.current === 0
+                  ? "Complete a shift this week to start one."
+                  : streak.activeThisWeek
+                  ? "You've volunteered this week. Keep it going!"
+                  : "Volunteer before Sunday night to keep it alive."}
+              </p>
+            </div>
+          </Link>
+          <Link href="/hours" className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+              <Target className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex-1">
+              {goalPct == null ? (
+                <>
+                  <p className="font-semibold text-slate-900">Set an hours goal</p>
+                  <p className="text-sm text-slate-500">Graduation, honor society, scholarship? Track your pace.</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-slate-900">{profile.hourGoalLabel || "Hours goal"}: {goalPct}%</p>
+                  <div className="mt-1.5 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-brand-500" style={{ width: `${goalPct}%` }} /></div>
+                  <p className="mt-1 text-sm text-slate-500">{totalHours} of {profile.hourGoal} hours</p>
+                </>
+              )}
+            </div>
+          </Link>
         </div>
 
         {/* Recommended */}

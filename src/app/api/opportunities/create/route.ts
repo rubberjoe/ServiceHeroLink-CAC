@@ -9,6 +9,7 @@ import {
   writeAuditLog,
 } from "@/lib/permissions";
 import { getCoordsFromZip } from "@/lib/matching";
+import { DEMO_STATUS, isDemoEmail } from "@/lib/demo";
 import { canonicalCause } from "@/lib/causes";
 import { checkListingSafety, FLAG_LABELS } from "@/lib/safety";
 import { saveTags, tagListing } from "@/lib/skill-tagger";
@@ -116,7 +117,8 @@ export async function POST(req: NextRequest) {
         spotsAvailable: Math.min(500, Math.max(1, body.spotsAvailable || 10)),
         minAge: body.minAge ?? null,
         maxAge: body.maxAge ?? null,
-        status: !wantsOpen ? "DRAFT" : safety.flagged ? "PENDING_REVIEW" : "OPEN",
+        // Demo listings stay inside the demo sandbox
+        status: isDemoEmail(session.user.email) ? DEMO_STATUS : !wantsOpen ? "DRAFT" : safety.flagged ? "PENDING_REVIEW" : "OPEN",
         applicationQuestions: body.applicationQuestions
           ? JSON.stringify((body.applicationQuestions as string[]).map((q) => sanitizeText(q, 300)).slice(0, 10))
           : null,

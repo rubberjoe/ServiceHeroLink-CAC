@@ -59,7 +59,7 @@ export default function AdminAiPage() {
           <p className={`rounded-lg px-4 py-3 text-sm ${s.aiEnabled ? "bg-brand-950 text-brand-200" : "bg-amber-950 text-amber-200"}`}>
             {s.aiEnabled
               ? `AI is on (${s.model}). Listing text, reflections and avoid phrases are sent without names, emails or ZIP codes.`
-              : "AI is off: ANTHROPIC_API_KEY is not set on this server. Every feature is running on its keyword-rule fallback."}
+              : "AI is off: neither ANTHROPIC_API_KEY nor GEMINI_API_KEY is set on this server. Every feature is running on its keyword-rule fallback."}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             {tile("Listings tagged by AI", `${s.listings.ai}/${s.listings.total}`, `${s.listings.keywords} by keyword rules, ${s.listings.untagged} untagged`)}

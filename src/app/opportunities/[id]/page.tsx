@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { StudentsSay, type RatingSummary } from "@/components/StudentsSay";
 import { Navbar } from "@/components/Navbar";
 import {
   MapPin,
@@ -31,6 +32,7 @@ interface OppDetail {
     phone?: string;
     city?: string;
     state?: string;
+    ratings?: RatingSummary;
   };
   city?: string;
   state?: string;
@@ -352,6 +354,7 @@ export default function OpportunityDetailPage() {
                   {opp.organization.description}
                 </p>
               )}
+              <StudentsSay summary={opp.organization.ratings} className="mt-3" />
               <p className="mt-3 text-sm">
                 <a
                   href={`mailto:support@volunteermatch.example?subject=Report listing: ${encodeURIComponent(opp.title)}`}

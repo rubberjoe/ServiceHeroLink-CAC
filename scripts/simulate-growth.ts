@@ -59,6 +59,13 @@ function makeStudents(): { profile: StudentProfile; goals: CareerSkill[] }[] {
       avoidRules: null,
       careerGoal: null,
       embedding: [],
+      school: null,
+      leaderboardOptIn: false,
+      hourGoal: null,
+      hourGoalLabel: null,
+      hourGoalDue: null,
+      recordToken: null,
+      urgentAlerts: true,
     } as StudentProfile;
     return { profile, goals: pick(CAREER_SKILLS, 2 + Math.floor(r() * 2), r) };
   });

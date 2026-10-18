@@ -39,16 +39,17 @@ export async function POST(req: Request) {
     orgId = org.id;
   }
 
-  const result = await verifiedHours(s.id, { from, to, orgId });
+  const skill = typeof b.skill === "string" && b.skill.trim() ? b.skill.trim().slice(0, 60).replace(/\|/g, "") : null;
+  const result = await verifiedHours(s.id, { from, to, orgId, skill });
   if (result.hours <= 0) {
     return NextResponse.json({ error: "No verified hours in that period yet." }, { status: 400 });
   }
 
   // The app serves DuPage County, so "today" is Chicago's date, not the server's UTC date
   const issued = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-  const code = encodeCertificate({ studentId: s.id, hours: result.hours, from, to, orgId, issued });
+  const code = encodeCertificate({ studentId: s.id, hours: result.hours, from, to, orgId, issued, skill });
   const url = `${getAppUrl()}/verify/${code}`;
   const qrSvg = await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0f172a", light: "#0000" } });
 
-  return NextResponse.json({ name: s.user.name, code, url, qrSvg, issued, from, to, orgId, ...result });
+  return NextResponse.json({ name: s.user.name, code, url, qrSvg, issued, from, to, orgId, skill, ...result });
 }

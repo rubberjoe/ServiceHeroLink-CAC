@@ -77,6 +77,40 @@ npm run dev
 
 The 12 demo volunteers are created from **Admin → Organizations → Add demo students** (or by setting `SEED_DEMO_STUDENTS=true` on deploy). Each is registered for the opportunities that best match their profile. They share a known password — remove them before real use.
 
+## Try the demo (no account)
+
+The home page and login page have a **Try the demo** button. One click signs into a ready-made
+student (`/dashboard`) or organization (`/org-dashboard`) with hours, streaks, badges, thank-you notes,
+a waitlist and a "help needed now" shift already filled in.
+
+- Everything lives under one private demo organization whose opportunities use status `DEMO`, so it never
+  shows in public listings, search, the map, stats or the leaderboard.
+- Demo accounts can browse real opportunities but can't apply to them or file reports.
+- The sandbox is wiped and rebuilt every 6 hours (code: `src/lib/demo.ts`). Set `DISABLE_DEMO=true` to turn it off.
+
+## Engagement features
+
+| Feature | Where |
+|---|---|
+| Weekly streaks + "My Year in Service" recap with a shareable story image | `/hours`, `/dashboard`, `/recap` |
+| Hour goals with presets, pace projection and a suggested next shift (saved to the profile) | `/hours`, `/dashboard` |
+| Discover learns from swipes (skips saved server-side, causes you like rank higher) | `/discover` |
+| "Help needed now": shifts in the next 48 h with open spots | `/discover` + alerts |
+| Counselor/parent read-only link with CSV export, revocable | `/hours` → `/record/<token>` |
+| Post-shift 👍/👎 ratings with tags, shown as "Students say" | `/my-shifts`, org + opportunity pages |
+| Shift reminders (24 h and 2 h before) | in-app bell + push |
+| Waitlists with automatic promotion when someone cancels; accepted volunteers can pick open shifts | `/my-shifts`, org Schedule |
+| One-tap thank-you notes from organizations | `/org-dashboard/thanks` |
+| School leaderboard (opt-in, first name + last initial) | `/leaderboard`, profile |
+| Skill & cause badges with skill-specific certificates | `/hours`, `/certificate?skill=…` |
+| Notification bell + optional Web Push | navbar, profile |
+
+**Background jobs:** set `CRON_SECRET` and call `GET /api/cron?key=<CRON_SECRET>` every 10–15 minutes
+(Render Cron Job or a free pinger such as cron-job.org). It sends shift reminders and "help needed now" alerts.
+
+**Push notifications (optional):** run `npx web-push generate-vapid-keys` once and set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
+(Build + Runtime), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Without them, everything still appears in the in-app bell.
+
 ## Turning on the AI
 
 Set one environment variable on Render (ServiceHeroLink → **Environment**) and redeploy:
@@ -84,6 +118,11 @@ Set one environment variable on Render (ServiceHeroLink → **Environment**) and
 ```text
 ANTHROPIC_API_KEY=<your key from https://console.anthropic.com/settings/keys>
 ```
+
+Prefer Google Gemini? Set `GEMINI_API_KEY` instead (or as well, with `AI_PROVIDER=gemini`).
+Every AI feature goes through `askClaude()` in `src/lib/ai.ts`, which sends the same prompt and
+JSON schema to Gemini and validates the answer with the same checks. If Gemini is busy it tries
+the next model in `GEMINI_MODEL`, and if all fail the feature falls back to the keyword rules.
 
 The deploy step then re-tags every listing with the AI (replacing the keyword tags) and the
 site starts using Claude for the features below. Without the key, every feature still works

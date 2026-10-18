@@ -55,3 +55,21 @@ export function shiftHours(start: string, end: string): number {
   const mins = timeToMinutes(end) - timeToMinutes(start);
   return mins > 0 ? Math.round((mins / 60) * 100) / 100 : 0;
 }
+
+/** The app serves DuPage County, so shift times are Chicago wall-clock times. */
+export const SHIFT_TZ = "America/Chicago";
+
+/** The real instant a shift starts (or ends): its calendar date + "HH:mm" in SHIFT_TZ. */
+export function shiftInstant(date: Date | string, time: string, tz = SHIFT_TZ): Date {
+  const d = typeof date === "string" ? new Date(date) : date;
+  const mins = timeToMinutes(time);
+  const guess = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(mins / 60), mins % 60);
+  // How far that wall-clock reading is from UTC in the zone, then correct for it
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(new Date(guess))
+      .map((p) => [p.type, p.value])
+  );
+  const asZone = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return new Date(guess - (asZone - guess));
+}

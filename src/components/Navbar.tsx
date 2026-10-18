@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
 import { InstallButton } from "@/components/InstallButton";
+import { NotificationBell } from "@/components/NotificationBell";
+import { isDemoEmail } from "@/lib/demo-shared";
 
 export function Navbar() {
   const { data: session } = useSession();
@@ -47,6 +49,8 @@ export function Navbar() {
           { href: "/map", label: "Map" },
           { href: "/hours", label: "My Hours" },
           { href: "/growth", label: "Skill Growth" },
+          { href: "/recap", label: "My Year", more: true },
+          { href: "/leaderboard", label: "School leaderboard", more: true },
           { href: "/dashboard", label: "Dashboard", more: true },
           { href: "/applications", label: "My Applications", more: true },
           { href: "/my-shifts", label: "My Shifts", more: true },
@@ -67,6 +71,7 @@ export function Navbar() {
           { href: "/org-dashboard/applicants", label: "Applicants", more: true },
           { href: "/org-dashboard/repeat-shifts", label: "Repeat shifts", more: true },
           { href: "/org-dashboard/dayof", label: "Day-of", more: true },
+          { href: "/org-dashboard/thanks", label: "Thank volunteers", more: true },
         ]
     : [
         { href: "/opportunities", label: "Browse Opportunities" },
@@ -139,6 +144,7 @@ export function Navbar() {
             </div>
           )}
           <InstallButton className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-brand-700 transition hover:bg-brand-50" />
+          {session && <NotificationBell />}
           {session && (
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
@@ -150,6 +156,8 @@ export function Navbar() {
           )}
         </nav>
 
+        <div className="flex items-center gap-1 md:hidden">
+        {session && <NotificationBell />}
         <button
           type="button"
           className="-mr-2 rounded-lg p-2.5 text-slate-600 hover:bg-slate-100 md:hidden"
@@ -159,7 +167,17 @@ export function Navbar() {
         >
           {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
         </button>
+        </div>
       </div>
+
+      {isDemoEmail(session?.user?.email) && (
+        <div className="bg-amber-100 px-4 py-1.5 text-center text-sm text-amber-900 print:hidden">
+          You&apos;re exploring a demo account. Nothing here is real, so click around freely.{" "}
+          <button type="button" onClick={() => signOut({ callbackUrl: "/register" })} className="font-semibold underline">
+            Create your free account
+          </button>
+        </div>
+      )}
 
       {open && (
         <div className="slide-down max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-3 md:hidden">

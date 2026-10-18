@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, PenLine, Search, CalendarPlus, CheckCircle2 } from "lucide-react";
 import { shrinkImage } from "@/lib/shrink-image";
+import { FlyerLoading } from "@/components/FlyerLoading";
 
 type Fields = {
   title: string;
@@ -42,6 +43,8 @@ export function ScanFlyer({ aiOn }: { aiOn: boolean }) {
   const [busy, setBusy] = useState<"" | "reading" | "searching" | "saving">("");
   const [error, setError] = useState("");
   const [photoAi, setPhotoAi] = useState(aiOn);
+  const [preview, setPreview] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
 
   // Each step replaces the page content, so start it at the top
   useEffect(() => {
@@ -54,9 +57,18 @@ export function ScanFlyer({ aiOn }: { aiOn: boolean }) {
     if (!file) return;
     setBusy("reading");
     setError("");
+    setPreview(null);
+    const ctl = new AbortController();
+    abort.current = ctl;
     try {
       const image = await shrinkImage(file);
-      const res = await fetch("/api/student/flyer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image }) });
+      setPreview(image);
+      const res = await fetch("/api/student/flyer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image }),
+        signal: ctl.signal,
+      });
       const d = await res.json();
       if (!res.ok) {
         if (d.noAi) setPhotoAi(false);
@@ -80,8 +92,9 @@ export function ScanFlyer({ aiOn }: { aiOn: boolean }) {
       setFromFlyer(true);
       setStep("form");
     } catch {
-      setError("Couldn't read that flyer. Try again, or type the details in.");
+      if (!ctl.signal.aborted) setError("Couldn't read that flyer. Try again, or type the details in.");
     } finally {
+      abort.current = null;
       setBusy("");
     }
   }
@@ -141,8 +154,9 @@ export function ScanFlyer({ aiOn }: { aiOn: boolean }) {
             <label className={`card flex cursor-pointer flex-col items-center gap-2 p-6 text-center hover:border-brand-300 ${busy ? "opacity-60" : ""}`}>
               <Camera className="h-8 w-8 text-brand-600" />
               <span className="font-semibold text-slate-900">{busy === "reading" ? "Reading the flyer..." : "Take or upload a photo"}</span>
-              <span className="text-sm text-slate-500">We&apos;ll read the details off the flyer for you.</span>
-              <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={!!busy} onChange={(e) => readPhoto(e.target.files?.[0])} />
+              <span className="text-sm text-slate-500">Take a picture, or pick a saved image. We&apos;ll read the details off the flyer for you.</span>
+              {/* No capture attribute: on Android it forces the camera, so saved images couldn't be picked */}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={!!busy} onChange={(e) => readPhoto(e.target.files?.[0])} />
             </label>
           ) : (
             <div className="card flex flex-col items-center gap-2 p-6 text-center opacity-70">
@@ -157,6 +171,7 @@ export function ScanFlyer({ aiOn }: { aiOn: boolean }) {
             <span className="text-sm text-slate-500">Copy the name, date and place from the flyer.</span>
           </button>
         </div>
+        {busy === "reading" && <FlyerLoading image={preview} onCancel={() => abort.current?.abort()} />}
         {errorBox}
       </section>
     );
