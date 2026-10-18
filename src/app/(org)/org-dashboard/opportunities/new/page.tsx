@@ -17,7 +17,11 @@ function shrinkImage(file: File): Promise<string> {
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const ctx = canvas.getContext("2d")!;
+      // JPEG has no transparency: paint white first so see-through PNGs don't turn black
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(img.src);
       resolve(canvas.toDataURL("image/jpeg", 0.85));
     };
@@ -169,10 +173,10 @@ export default function NewOpportunityPage() {
           <h2 className="flex items-center gap-2 font-semibold text-slate-900">
             <Camera className="h-5 w-5 text-brand-600" aria-hidden="true" /> Have a paper flyer? Snap it.
           </h2>
-          <p className="mt-1 text-sm text-slate-600">We&apos;ll read the photo and fill in the form below. Check everything before you post.</p>
+          <p className="mt-1 text-sm text-slate-600">Take a picture, or upload a saved image (PNG, JPG, WebP or GIF). We&apos;ll read it and fill in the form below. Check everything before you post.</p>
           <label className="btn-secondary mt-3 inline-flex cursor-pointer items-center gap-2">
             {reading ? "Reading flyer…" : "Take or choose a photo"}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={reading}
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" disabled={reading}
               onChange={(e) => { readFlyer(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
           {flyerNote && (
