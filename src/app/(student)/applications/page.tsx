@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import Link from "next/link";
-import { formatDate } from "@/lib/utils";
+import { formatTimestamp } from "@/lib/utils";
 
 interface App {
   id: string;
@@ -100,7 +100,7 @@ export default function ApplicationsPage() {
                   </Link>
                   <p className="text-sm text-slate-500">
                     {app.opportunity.organization.name} · Applied{" "}
-                    {formatDate(app.createdAt)}
+                    {formatTimestamp(app.createdAt)}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">

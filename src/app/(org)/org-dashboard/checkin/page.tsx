@@ -36,7 +36,7 @@ export default function OrgCheckin() {
           {shifts.map((s) => (
             <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-4 text-center">
               <p className="font-semibold">{s.opportunity} — {s.title}</p>
-              <p className="mb-3 text-sm text-slate-500">{new Date(s.date).toLocaleDateString()} · {s.startTime}–{s.endTime}</p>
+              <p className="mb-3 text-sm text-slate-500">{new Date(s.date).toLocaleDateString("en-US", { timeZone: "UTC" })} · {s.startTime}–{s.endTime}</p>
               <QR text={`${typeof window !== "undefined" ? window.location.origin : ""}/checkin/${s.id}`} />
             </div>
           ))}

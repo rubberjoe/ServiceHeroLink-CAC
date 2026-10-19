@@ -202,7 +202,7 @@ function RegisterForm() {
                 className="input"
                 value={zipCode}
                 onChange={(e) => setZipCode(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                placeholder="e.g. 10001"
+                placeholder="e.g. 60187"
                 pattern="[0-9]{5}"
                 maxLength={5}
                 title="Enter a 5-digit ZIP code"
@@ -225,7 +225,7 @@ function RegisterForm() {
               className="input"
               value={zipCode}
               onChange={(e) => setZipCode(e.target.value)}
-              placeholder="e.g. 10001"
+              placeholder="e.g. 60187"
             />
           </div>
         )}

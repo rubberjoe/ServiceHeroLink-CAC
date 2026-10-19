@@ -160,6 +160,8 @@ async function main() {
   const steps: [string, () => Promise<unknown>][] = [
     ["Remove demo markers", async () => (await import("../src/lib/data-cleanup")).removeDemoMarkers()],
     ["Merge duplicate categories", async () => (await import("../src/lib/data-cleanup")).canonicalizeCategories()],
+    ["Fill age limits from listing text", async () => (await import("../src/lib/data-cleanup")).fillAgeLimits()],
+    ["Fix student locations from exact ZIPs", async () => (await import("../src/lib/data-cleanup")).fixStudentLocations()],
     ["Tag listing skills", async () => (await import("../src/lib/skill-tagger")).tagAllListings()],
     ["Embed listings", async () => (await import("../src/lib/embeddings")).embedAllListings()],
   ];

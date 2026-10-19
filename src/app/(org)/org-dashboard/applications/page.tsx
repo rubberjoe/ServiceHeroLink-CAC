@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
-import { formatDate } from "@/lib/utils";
+import { formatTimestamp } from "@/lib/utils";
 import { Suspense } from "react";
 
 interface App {
@@ -32,6 +32,9 @@ function ApplicationsList() {
   const [apps, setApps] = useState<App[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [completing, setCompleting] = useState<string | null>(null);
+  const [hours, setHours] = useState("2");
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -52,13 +55,11 @@ function ApplicationsList() {
       .catch(() => setLoading(false));
   }, [status, oppFilter]);
 
-  async function updateStatus(id: string, newStatus: string) {
+  async function updateStatus(id: string, newStatus: string, completedHours?: string) {
     setUpdating(id);
-    const body: any = { applicationId: id, status: newStatus };
-    if (newStatus === "COMPLETED") {
-      const hours = prompt("Hours completed?", "2");
-      if (hours) body.hours = parseFloat(hours);
-    }
+    setError(null);
+    const body: Record<string, unknown> = { applicationId: id, status: newStatus };
+    if (newStatus === "COMPLETED" && completedHours) body.hours = parseFloat(completedHours);
     const res = await fetch("/api/applications", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -68,9 +69,15 @@ function ApplicationsList() {
       setApps((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
       );
+      setCompleting(null);
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setError({ id, text: d.error || "Couldn't update. Try again." });
     }
     setUpdating(null);
   }
+
+  const LABEL: Record<string, string> = { REVIEWING: "Mark reviewing", ACCEPTED: "Accept", REJECTED: "Decline", COMPLETED: "Mark completed" };
 
   const statusColor: Record<string, string> = {
     SUBMITTED: "bg-amber-100 text-amber-800",
@@ -125,7 +132,7 @@ function ApplicationsList() {
                         <span className="font-medium">
                           {app.opportunity.title}
                         </span>{" "}
-                        · {formatDate(app.createdAt)}
+                        · {formatTimestamp(app.createdAt)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -187,21 +194,60 @@ function ApplicationsList() {
                     </p>
                   )}
 
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {["REVIEWING", "ACCEPTED", "REJECTED", "COMPLETED"].map(
-                      (s) =>
-                        app.status !== s && (
-                          <button
-                            key={s}
-                            disabled={updating === app.id}
-                            onClick={() => updateStatus(app.id, s)}
-                            className="btn-secondary text-xs"
-                          >
-                            Mark {s}
-                          </button>
-                        )
-                    )}
-                  </div>
+                  {completing === app.id ? (
+                    <form
+                      className="mt-4 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        updateStatus(app.id, "COMPLETED", hours);
+                      }}
+                    >
+                      <div>
+                        <label className="label" htmlFor={`hours-${app.id}`}>How many hours did they volunteer?</label>
+                        <input
+                          id={`hours-${app.id}`}
+                          type="number"
+                          min="0.25"
+                          max="24"
+                          step="0.25"
+                          required
+                          autoFocus
+                          className="input w-28"
+                          value={hours}
+                          onChange={(e) => setHours(e.target.value)}
+                        />
+                      </div>
+                      <button type="submit" className="btn-primary text-sm" disabled={updating === app.id}>
+                        {updating === app.id ? "Saving..." : "Save as completed"}
+                      </button>
+                      <button type="button" className="btn-secondary text-sm" onClick={() => setCompleting(null)}>
+                        Cancel
+                      </button>
+                      <p className="w-full text-xs text-slate-500">These hours are added to the student&apos;s verified hours.</p>
+                    </form>
+                  ) : (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {["REVIEWING", "ACCEPTED", "REJECTED", "COMPLETED"].map(
+                        (s) =>
+                          app.status !== s && (
+                            <button
+                              key={s}
+                              disabled={updating === app.id}
+                              onClick={() => {
+                                if (s === "COMPLETED") {
+                                  setHours("2");
+                                  setCompleting(app.id);
+                                } else updateStatus(app.id, s);
+                              }}
+                              className="btn-secondary text-xs"
+                            >
+                              {LABEL[s]}
+                            </button>
+                          )
+                      )}
+                    </div>
+                  )}
+                  {error?.id === app.id && <p className="mt-2 text-sm text-red-700">{error.text}</p>}
                 </div>
               );
             })}

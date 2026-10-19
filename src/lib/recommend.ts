@@ -44,7 +44,14 @@ export type Scored = {
   reasons: string[];
   breakdown: { label: string; earned: number; weight: number }[];
   hiddenBecause: string | null;
+  /** The listing's age limits leave this student out (a hard rule, like avoid). */
+  outsideAge: boolean;
 };
+
+export function isOutsideAge(age: number | null | undefined, l: { minAge?: number | null; maxAge?: number | null }): boolean {
+  if (age == null) return false;
+  return (l.minAge != null && age < l.minAge) || (l.maxAge != null && age > l.maxAge);
+}
 
 export async function loadStudentContext(profileOrId: StudentProfile | string): Promise<StudentContext | null> {
   const profile =
@@ -94,13 +101,14 @@ export function scoreListing(ctx: StudentContext, listing: ScorableListing): Sco
     reasons: reasons.slice(0, 5),
     breakdown: [...(match.breakdown ?? []), { label: "Growth", earned: growth, weight: 100 }],
     hiddenBecause: applyAvoid(ctx.avoid, listing),
+    outsideAge: isOutsideAge(ctx.profile.age, listing),
   };
 }
 
-/** Scores every listing, drops the ones the avoid rules hide, best first. */
+/** Scores every listing, drops the ones the avoid rules or age limits rule out, best first. */
 export function rankListings<T extends ScorableListing>(ctx: StudentContext, listings: T[]): (T & { scored: Scored })[] {
   return listings
     .map((l) => ({ ...l, scored: scoreListing(ctx, l) }))
-    .filter((l) => !l.scored.hiddenBecause)
+    .filter((l) => !l.scored.hiddenBecause && !l.scored.outsideAge)
     .sort((a, b) => b.scored.score - a.scored.score);
 }

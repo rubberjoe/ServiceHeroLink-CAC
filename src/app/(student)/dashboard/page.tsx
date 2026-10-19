@@ -9,6 +9,7 @@ import { loadStudentContext, rankListings, SCORING_INCLUDE } from "@/lib/recomme
 import Link from "next/link";
 import { Clock, Bookmark, FileText, ArrowRight, Flame, Target } from "lucide-react";
 import { completedShifts, sumHours, weekStreak } from "@/lib/impact";
+import { notEndedWhere } from "@/lib/listing-dates";
 
 export default async function StudentDashboard() {
   const session = await getServerSession(authOptions);
@@ -44,7 +45,7 @@ export default async function StudentDashboard() {
 
   // Recommended opportunities
   const [allOpps, ctx] = await Promise.all([
-    prisma.volunteerOpportunity.findMany({ where: { status: "OPEN" }, include: SCORING_INCLUDE }),
+    prisma.volunteerOpportunity.findMany({ where: { status: "OPEN", AND: [notEndedWhere()] }, include: SCORING_INCLUDE }),
     loadStudentContext(profile),
   ]);
 

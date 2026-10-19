@@ -28,7 +28,7 @@ export default function DayOf() {
         <h1 className="text-2xl font-bold text-slate-900">Day-of roster</h1>
         <div className="mt-4 flex flex-wrap items-center gap-3 print:hidden">
           <select className="input" value={shiftId} onChange={(e) => setShiftId(e.target.value)}>
-            {shifts.map((s) => <option key={s.id} value={s.id}>{s.opportunity} — {s.title} · {new Date(s.date).toLocaleDateString()} {s.startTime}</option>)}
+            {shifts.map((s) => <option key={s.id} value={s.id}>{s.opportunity} — {s.title} · {new Date(s.date).toLocaleDateString("en-US", { timeZone: "UTC" })} {s.startTime}</option>)}
           </select>
           {shiftId && <a className="btn-secondary" href={`/api/org/roster?shiftId=${shiftId}&format=csv`}>Download CSV</a>}
           <button className="btn-secondary" onClick={() => window.print()}>Print sign-in sheet</button>

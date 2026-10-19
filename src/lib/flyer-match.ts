@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { canonicalCauses } from "@/lib/causes";
 import { cosine, embed } from "@/lib/embeddings";
 import { stripDemoMarker } from "@/lib/utils";
+import { notEndedWhere } from "@/lib/listing-dates";
 
 /**
  * A student found a volunteer flyer. Before they save it as their own plan, look for the same
@@ -157,7 +158,7 @@ export function rankMatches(f: FlyerDetails, candidates: CandidateListing[], fly
 /** Looks through every open listing on the site for ones like this flyer. */
 export async function findSimilarListings(f: FlyerDetails): Promise<FlyerMatch[]> {
   const rows = await prisma.volunteerOpportunity.findMany({
-    where: { status: "OPEN" },
+    where: { status: "OPEN", AND: [notEndedWhere()] },
     select: {
       id: true,
       title: true,

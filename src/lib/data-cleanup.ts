@@ -69,3 +69,60 @@ export async function canonicalizeCategories() {
   }
   return merged;
 }
+
+/**
+ * Age limits that are written in a listing's text but missing from its age fields, so the
+ * age filter can use them: "Ages 14–15", "16+", "must be at least 16". A listing that asks
+ * volunteers to drive gets a minimum of 18 if it gives no age. Only fills empty fields.
+ */
+export function agesFromText(text: string): { minAge: number | null; maxAge: number | null } {
+  const t = text.replace(/[–—]/g, "-");
+  const range = /\bages?\s*(1[3-9]|[2-9]\d)\s*(?:-|to)\s*(1[3-9]|[2-9]\d)\b/i.exec(t);
+  if (range && Number(range[1]) <= Number(range[2])) return { minAge: Number(range[1]), maxAge: Number(range[2]) };
+  const min =
+    /\b(?:ages?|individuals|volunteers)\s*(1[3-9]|[2-9]\d)\s*\+/i.exec(t) ??
+    // "at least 16" only when it's about age, not "lift at least 15 lbs"
+    /\b(?:minimum age(?: of)?|(?:must|should) be(?: at least)?|at least)\s*(1[3-9]|[2-9]\d)(?=\s*(?:years?|yrs?|y\/o|to\b|or older|and older|\(|[.,;)]|$))/i.exec(t) ??
+    /\b(1[3-9]|[2-9]\d)\s*(?:years? (?:old )?)?(?:and|or) (?:older|up)\b/i.exec(t);
+  if (min) return { minAge: Number(min[1]), maxAge: null };
+  if (/\b(?:drivers? needed|volunteer drivers?|valid driver'?s licen[cs]e|delivery drivers?|must (?:have a car|drive))\b/i.test(t)) return { minAge: 18, maxAge: null };
+  return { minAge: null, maxAge: null };
+}
+
+export async function fillAgeLimits() {
+  const rows = await prisma.volunteerOpportunity.findMany({
+    where: { minAge: null },
+    select: { id: true, title: true, description: true, requirements: true, maxAge: true },
+  });
+  let filled = 0;
+  for (const r of rows) {
+    const found = agesFromText([r.title, r.description, r.requirements].filter(Boolean).join(". "));
+    if (found.minAge == null) continue;
+    await prisma.volunteerOpportunity.update({
+      where: { id: r.id },
+      data: { minAge: found.minAge, ...(r.maxAge == null && found.maxAge != null ? { maxAge: found.maxAge } : {}) },
+    });
+    filled++;
+  }
+  return filled;
+}
+
+/**
+ * Students saved before the exact ZIP table got the 3-digit-prefix point (a Glen Ellyn student
+ * was placed in downtown Chicago). Move them to their ZIP's real center. Listings already have
+ * real coordinates and are left alone.
+ */
+export async function fixStudentLocations() {
+  const { ZIP5_COORDS } = await import("@/lib/matching");
+  let fixed = 0;
+  for (const [zip, c] of Object.entries(ZIP5_COORDS)) {
+    fixed += await prisma.studentProfile.updateMany({
+      where: {
+        zipCode: zip,
+        OR: [{ latitude: null }, { longitude: null }, { latitude: { lt: c.lat - 0.02 } }, { latitude: { gt: c.lat + 0.02 } }, { longitude: { lt: c.lng - 0.02 } }, { longitude: { gt: c.lng + 0.02 } }],
+      },
+      data: { latitude: c.lat, longitude: c.lng },
+    }).then((r) => r.count);
+  }
+  return fixed;
+}

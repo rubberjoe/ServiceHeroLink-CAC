@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MapPin, Calendar, Users, Clock } from "lucide-react";
 import { VerifiedBadge } from "./VerifiedBadge";
-import { formatDate, formatTime, cn } from "@/lib/utils";
+import { formatDate, formatTime, cn, formatMiles, spotsText } from "@/lib/utils";
 
 interface OpportunityCardProps {
   id: string;
@@ -101,7 +101,7 @@ export function OpportunityCard({
                 ? "Remote"
                 : [city, state].filter(Boolean).join(", ") || "Location TBD"}
               {distance != null && !isRemote && (
-                <span className="text-slate-400"> · {distance} mi</span>
+                <span className="text-slate-400"> · {formatMiles(distance)}</span>
               )}
             </span>
           </div>
@@ -118,7 +118,7 @@ export function OpportunityCard({
           <div className="flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 shrink-0" />
             <span>
-              {spotsLeft > 0 ? `${spotsLeft} open spots` : "Full"}
+              {spotsLeft > 0 ? spotsText(spotsLeft) : "Full"}
             </span>
           </div>
         </div>

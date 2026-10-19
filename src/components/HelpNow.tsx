@@ -16,7 +16,7 @@ function when(iso: string) {
   const h = Math.round((new Date(iso).getTime() - Date.now()) / 3600000);
   if (h < 1) return "within the hour";
   if (h < 24) return `in ${h} hour${h === 1 ? "" : "s"}`;
-  return new Date(iso).toLocaleDateString("en-US", { weekday: "long" });
+  return new Date(iso).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
 }
 
 /** "Help needed now": short-staffed shifts in the next 48 hours. */

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { loadStudentContext, scoreListing, type StudentContext } from "@/lib/recommend";
 import { getAppUrl } from "@/lib/app-url";
 import { parseSquadCode, squadCode } from "@/lib/squad";
+import { notEndedWhere } from "@/lib/listing-dates";
 
 const MAX_FRIENDS = 5;
 const days = (v: string | null) => {
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
   today.setHours(0, 0, 0, 0);
   const ctxs = (await Promise.all(members.map((m) => loadStudentContext(m)))).filter((c): c is StudentContext => !!c);
   const opps = await prisma.volunteerOpportunity.findMany({
-    where: { status: "OPEN" },
+    where: { status: "OPEN", AND: [notEndedWhere()] },
     include: {
       organization: { select: { name: true } },
       categories: { include: { category: true } },
@@ -61,7 +62,7 @@ export async function GET(req: NextRequest) {
     .filter((o) => members.every((m) => m.age == null || ((o.minAge == null || m.age >= o.minAge) && (o.maxAge == null || m.age <= o.maxAge))))
     .map((o) => ({ o, scored: ctxs.map((c) => scoreListing(c, o)) }))
     // Anything one member asked to avoid is off the table for the whole squad
-    .filter(({ scored }) => scored.every((s) => !s.hiddenBecause))
+    .filter(({ scored }) => scored.every((s) => !s.hiddenBecause && !s.outsideAge))
     .map(({ o, scored }) => {
       const scores = scored.map((s) => s.score);
       const avg = scores.reduce((a, b) => a + b, 0) / scores.length;

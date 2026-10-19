@@ -83,6 +83,9 @@ export const ES_GROWTH: Record<string, string> = {
   "Builds {0}, one of your goal skills ({1} hour so far)": "Desarrolla {0}, una de tus habilidades meta ({1} hora hasta ahora)",
   "Uses what you're good at: {0}": "Usa lo que se te da bien: {0}",
   "Close to what you wrote about yourself": "Parecido a lo que escribiste sobre ti",
+  // More specific "Builds …" templates must come before "Builds {0}"
+  "Builds {0} at {1}, close to the work you want to do.": "Desarrolla {0} en {1}, cerca del trabajo que quieres hacer.",
+  "Builds {0} at {1}.": "Desarrolla {0} en {1}.",
   "Builds {0}": "Desarrolla {0}",
 
   // ── My Hours ──
@@ -151,6 +154,26 @@ export const ES_GROWTH: Record<string, string> = {
   "{0} applications": "{0} solicitudes", "{0} application": "{0} solicitud", "{0} waiting for your review": "{0} esperando tu revisión",
   "An admin will look at this before students can see it.": "Un administrador la revisará antes de que los estudiantes puedan verla.",
   "Publish": "Publicar", "Reopen": "Reabrir", "Saving...": "Guardando...",
+
+  // ── Editing listings, dates, ended events, age limits (retest fixes) ──
+  "Open (demo)": "Abierta (demo)", "Edit opportunity": "Editar oportunidad", "Save changes": "Guardar cambios",
+  "Back to your opportunities": "Volver a tus oportunidades", "Couldn't save your changes.": "No se pudieron guardar tus cambios.",
+  "Next shift {0}": "Próximo turno: {0}", "Every {0}": "Cada {0}",
+  "Every Monday": "Cada lunes", "Every Tuesday": "Cada martes", "Every Wednesday": "Cada miércoles", "Every Thursday": "Cada jueves",
+  "Every Friday": "Cada viernes", "Every Saturday": "Cada sábado", "Every Sunday": "Cada domingo",
+  "This event has ended.": "Este evento ya terminó.", "It's no longer taking applications.": "Ya no acepta solicitudes.",
+  "Find upcoming opportunities": "Buscar próximas oportunidades", "Ended": "Terminado",
+  "This opportunity is for ages {0}.": "Esta oportunidad es para edades de {0}.",
+  "Your age is outside that range, so you can't apply.": "Tu edad está fuera de ese rango, así que no puedes postularte.",
+  "See opportunities that fit": "Ver oportunidades que te quedan",
+  "Under 1 mi": "A menos de 1 mi", "Less than 1 mile away": "A menos de 1 milla", "{0} open spot": "{0} lugar disponible",
+  "{0} open spot (accepted volunteers)": "{0} lugar disponible (voluntarios aceptados)",
+  "Mark reviewing": "Marcar en revisión", "Mark completed": "Marcar como completada",
+  "How many hours did they volunteer?": "¿Cuántas horas fue voluntario/a?", "Save as completed": "Guardar como completada",
+  "These hours are added to the student's verified hours.": "Estas horas se suman a las horas verificadas del estudiante.",
+  "Hours should be more than 0 and at most 24.": "Las horas deben ser más de 0 y como máximo 24.",
+  "This event has ended": "Este evento ya terminó", "You're outside the age range for this opportunity.": "Estás fuera del rango de edad de esta oportunidad.",
+  "Hands-on experience at {0}, close to the work you want to do.": "Experiencia práctica en {0}, cerca del trabajo que quieres hacer.",
 
   // ── Student: scan a flyer + my own plans ──
   "Scan a flyer": "Escanear un volante", "Found a flyer?": "¿Encontraste un volante?",

@@ -6,6 +6,8 @@ import { applyAvoid } from "@/lib/avoid";
 import { CAREER_SKILLS, SKILL_BLURBS, parseSkillTags, toCareerSkill, type CareerSkill } from "@/lib/skills";
 import type { StudentContext } from "@/lib/recommend";
 import { stripDemoMarker } from "@/lib/utils";
+import { notEndedWhere } from "@/lib/listing-dates";
+import { CAUSES } from "@/lib/causes";
 
 /**
  * Feature 6: career path planner. This is retrieval: the AI works from our database
@@ -41,6 +43,28 @@ const CAREER_WORDS: [string[], CareerSkill[]][] = [
   [["scien", "research", "biolog", "chemist", "physic", "lab"], ["Critical thinking", "Technology", "Communication"]],
 ];
 
+// Causes whose listings fit a career, so a future vet sees animal listings first
+const CAREER_CAUSES: [string[], string[]][] = [
+  [["vet", "zoo", "animal", "wildlife", "biologist"], ["Animals", "Environment"]],
+  [["nurse", "doctor", "medic", "medical", "physician", "pharmac", "dentist", "paramedic", "emt", "health", "therap"], ["Healthcare", "Senior Assistance", "Disability Services"]],
+  [["teach", "tutor", "professor", "educat", "coach", "librar"], ["Education", "Youth"]],
+  [["engineer", "programmer", "software", "developer", "coder", "computer", "data", "it ", "scien", "research", "chemist", "physic", "lab"], ["STEM", "Education"]],
+  [["environment", "ecolog", "conservation", "forest", "park ranger", "climate", "farmer", "agricult"], ["Environment", "Animals"]],
+  [["social work", "counsel", "psycholog"], ["Family Support", "Housing", "Disability Services", "Senior Assistance"]],
+  [["lawyer", "attorney", "judge", "politic", "law", "government"], ["Community Service", "Veterans", "Housing"]],
+  [["artist", "design", "architect", "music", "writer", "film", "photograph", "museum", "histor"], ["Arts & Culture", "History"]],
+  [["chef", "cook", "culinary", "nutrition", "dietitian"], ["Food Assistance", "Healthcare"]],
+  [["police", "firefight", "military", "army", "navy", "marine", "air force"], ["Veterans", "Community Service"]],
+  [["athlet", "trainer", "sports", "pe teacher"], ["Sports & Recreation", "Youth"]],
+  [["construct", "contractor", "carpenter", "electrician", "plumber"], ["Housing", "Community Service"]],
+];
+
+export function keywordCareerCauses(goal: string): string[] {
+  // "veteran" is not "vet"
+  const g = ` ${goal.toLowerCase()} `.replace(/\bveteran/g, "vtrn");
+  return Array.from(new Set(CAREER_CAUSES.filter(([w]) => w.some((x) => g.includes(x))).flatMap(([, c]) => c)));
+}
+
 export function keywordCareerSkills(goal: string): CareerSkill[] {
   const g = ` ${goal.toLowerCase()} `;
   return CAREER_WORDS.find(([words]) => words.some((w) => g.includes(w)))?.[1] ?? ["Communication", "Teamwork", "Professionalism"];
@@ -59,6 +83,7 @@ function threeSkills(picked: string[], goal: string): CareerSkill[] {
 
 const SkillPick = z.object({
   skills: z.array(z.enum(CAREER_SKILLS)).describe("The 3 skills from the list that matter most for this career"),
+  causes: z.array(z.enum(CAUSES as [string, ...string[]])).describe("1-3 causes from the list whose volunteering is most related to this career"),
   why: z.string().describe("One sentence, to the student, on why these 3 skills matter for this career"),
 });
 
@@ -82,16 +107,20 @@ export async function planCareer(goalRaw: string, ctx: StudentContext): Promise<
   let skills: CareerSkill[] = [];
   let why = "";
   let source: "ai" | "rules" = "rules";
+  let causes: string[] = keywordCareerCauses(goal);
   if (aiEnabled()) {
     try {
       const out = await askClaude(
         SkillPick,
-        "A high-school student told you a career goal. Pick the 3 career-readiness skills that matter most for it.\n" +
-          CAREER_SKILLS.map((s) => `- ${s}: ${SKILL_BLURBS[s]}`).join("\n"),
+        "A high-school student told you a career goal. Pick the 3 career-readiness skills that matter most for it, " +
+          "and the causes whose volunteering is most related to it (a future vet: Animals).\n" +
+          CAREER_SKILLS.map((s) => `- ${s}: ${SKILL_BLURBS[s]}`).join("\n") +
+          `\nCauses: ${CAUSES.join(", ")}`,
         safeGoal,
         { maxTokens: 1500 }
       );
       skills = threeSkills(out.skills, goal);
+      causes = Array.from(new Set([...out.causes, ...causes]));
       why = out.why;
       source = "ai";
     } catch (err) {
@@ -104,8 +133,9 @@ export async function planCareer(goalRaw: string, ctx: StudentContext): Promise<
   }
 
   // Step 3: our code ranks the real listings by growth for those skills (avoid rules still apply)
+  // Only listings a student can still sign up for: an event whose date has passed is left out
   const listings = await prisma.volunteerOpportunity.findMany({
-    where: { status: "OPEN" },
+    where: { status: "OPEN", AND: [notEndedWhere()] },
     include: { organization: { select: { name: true } }, categories: { include: { category: true } } },
   });
   const age = ctx.profile.age;
@@ -113,32 +143,44 @@ export async function planCareer(goalRaw: string, ctx: StudentContext): Promise<
     .filter((l) => !applyAvoid(ctx.avoid, l))
     .filter((l) => age == null || ((l.minAge == null || age >= l.minAge) && (l.maxAge == null || age <= l.maxAge)))
     .map((l) => ({ l, tags: parseSkillTags(l.skillTags) }))
-    .map(({ l, tags }) => ({ l, tags, g: growthScore(tags, skills, ctx.skillHours), hits: tags.filter((t) => skills.includes(t.skill)) }))
-    .filter((x) => x.hits.length > 0)
-    .sort((a, b) => b.g - a.g || b.hits.length - a.hits.length);
+    .map(({ l, tags }) => ({
+      l,
+      tags,
+      g: growthScore(tags, skills, ctx.skillHours),
+      hits: tags.filter((t) => skills.includes(t.skill)),
+      // In a cause that fits the career ("Animals" for a future vet). The first cause fits best:
+      // 0 = Animals, 1 = Environment, … and Infinity = not related.
+      fit: Math.min(...l.categories.map((c) => causes.indexOf(c.category.name)).filter((i) => i >= 0), Infinity),
+    }))
+    .map((x) => ({ ...x, related: x.fit !== Infinity }))
+    .filter((x) => x.hits.length > 0 || x.related)
+    .sort((a, b) => a.fit - b.fit || b.g - a.g || b.hits.length - a.hits.length);
 
-  // A good path covers all 3 skills in different places, not three of the same kind of job.
-  // Pick greedily: prefer listings that add a skill not covered yet, one per organization,
-  // and at most two per cause.
+  // A good path starts with work related to the career, then covers all 3 skills in different
+  // places. Pick greedily: two career-related listings first, then ones that add a skill not
+  // covered yet; one per organization, and at most two per cause (three for career causes).
   const candidates: typeof ranked = [];
   const covered = new Set<string>();
   const perCause = new Map<string, number>();
   const causeOf = (x: (typeof ranked)[number]) => x.l.categories[0]?.category.name ?? "";
   const fits = (x: (typeof ranked)[number]) =>
-    !candidates.some((c) => c.l.organizationId === x.l.organizationId) && (perCause.get(causeOf(x)) ?? 0) < 2;
+    !candidates.some((c) => c.l.organizationId === x.l.organizationId) && (perCause.get(causeOf(x)) ?? 0) < (causes.includes(causeOf(x)) ? 3 : 2);
   const take = (x: (typeof ranked)[number]) => {
     candidates.push(x);
     x.hits.forEach((h) => covered.add(h.skill));
     perCause.set(causeOf(x), (perCause.get(causeOf(x)) ?? 0) + 1);
   };
-  for (const x of ranked) if (candidates.length < 6 && fits(x) && x.hits.some((h) => !covered.has(h.skill))) take(x);
+  for (const x of ranked) if (candidates.filter((c) => c.related).length < 2 && x.related && fits(x)) take(x);
+  for (const x of ranked) if (candidates.length < 6 && !candidates.includes(x) && fits(x) && x.hits.some((h) => !covered.has(h.skill))) take(x);
   for (const x of ranked) if (candidates.length < 6 && !candidates.includes(x) && fits(x)) take(x);
 
   const info = (l: (typeof candidates)[number]["l"]) => ({ id: l.id, title: l.title, organization: l.organization.name, city: l.city });
   const fallbackSteps = (): PlanStep[] =>
     candidates.slice(0, 3).map((c, i) => ({
       title: `Step ${i + 1}: ${c.l.title}`,
-      detail: `Builds ${c.hits.map((h) => h.skill).join(" and ")} at ${c.l.organization.name}.`,
+      detail: c.hits.length
+        ? `Builds ${c.hits.map((h) => h.skill).join(" and ")} at ${c.l.organization.name}${c.related ? ", close to the work you want to do" : ""}.`
+        : `Hands-on experience at ${c.l.organization.name}, close to the work you want to do.`,
       opportunity: info(c.l),
     }));
 
@@ -150,11 +192,12 @@ export async function planCareer(goalRaw: string, ctx: StudentContext): Promise<
   if (source === "ai") {
     try {
       const list = candidates
-        .map((c) => `[${c.l.id}] ${c.l.title} at ${c.l.organization.name}. Builds: ${c.tags.map((t) => `${t.skill} (${t.level})`).join(", ")}. ${(stripDemoMarker(c.l.description) ?? "").replace(/Source \(public\):\s*\S+/gi, "").slice(0, 200)}`)
+        .map((c) => `[${c.l.id}] ${c.l.title} at ${c.l.organization.name}${c.related ? " (related to this career)" : ""}. Builds: ${c.tags.map((t) => `${t.skill} (${t.level})`).join(", ") || "not tagged yet"}. ${(stripDemoMarker(c.l.description) ?? "").replace(/Source \(public\):\s*\S+/gi, "").slice(0, 200)}`)
         .join("\n");
       const out = await askClaude(
         PlanSchema,
         "Write a 3-step volunteering plan that helps a high-school student build skills for their career goal. " +
+          "Start with listings marked as related to this career. " +
           "You may ONLY use listings from the list below, by their exact id. Do not mention any other organization or opportunity.",
         `Career goal: ${safeGoal}\nTarget skills: ${skills.join(", ")}\n\nListings:\n${list}`,
         { maxTokens: 3000 }

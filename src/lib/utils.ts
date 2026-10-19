@@ -6,6 +6,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * A listing or shift date. These are saved as midnight UTC ("2026-10-24" → 2026-10-24T00:00Z),
+ * so they must be shown in UTC too; in Central time midnight UTC is still the day before.
+ */
 export function formatDate(date: Date | string | null | undefined): string {
   if (!date) return "TBD";
   const d = typeof date === "string" ? new Date(date) : date;
@@ -13,7 +17,27 @@ export function formatDate(date: Date | string | null | undefined): string {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
+}
+
+/** A moment in time (when something was created or sent), shown in the viewer's own time zone. */
+export function formatTimestamp(date: Date | string | null | undefined): string {
+  if (!date) return "";
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** "Under 1 mi" instead of "0 mi" (two places in the same ZIP code share one map point). */
+export function formatMiles(miles: number, long = false): string {
+  if (miles < 1) return long ? "Less than 1 mile away" : "Under 1 mi";
+  const n = Math.round(miles * 10) / 10;
+  return long ? `${n} ${n === 1 ? "mile" : "miles"} away` : `${n} mi`;
+}
+
+/** "1 open spot", "3 open spots". */
+export function spotsText(n: number): string {
+  return `${n} open ${n === 1 ? "spot" : "spots"}`;
 }
 
 export function formatTime(time: string | null | undefined): string {

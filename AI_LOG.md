@@ -107,6 +107,27 @@ themselves; make every redirect use volunteermatch-mbnl.onrender.com.
   can't see or delete a plan, other organizations can't close a listing, plans never become
   public listings, own-plan hours stay out of verified totals).
 
+## October 18, 2026 (evening): fixes from "Retest #2"
+
+- Dates one day early: listing and shift dates are midnight UTC, so `formatDate` and the other
+  date displays now format in UTC (`src/lib/utils.ts`). Timestamps keep local time (`formatTimestamp`).
+- Ended events: shared rule in `src/lib/listing-dates.ts`. Ended listings are left out of search,
+  dashboard, Squad, the career planner and flyer matches; the listing page says "This event has
+  ended" instead of showing Apply.
+- Career planner: maps the career to related causes (veterinarian → Animals first) and starts the
+  plan with those listings.
+- Mark completed: an hours box on the page instead of `prompt()`; the server checks hours (0-24)
+  and never records them twice.
+- Org listings: Edit page (`/org-dashboard/opportunities/[id]/edit`, shared `OpportunityForm`),
+  Close/Reopen for demo listings (they stay in the demo), next-shift dates, 12-hour times.
+- Age limits are hard rules (not recommended, can't apply); the "Age requirement may not match"
+  reason with a ✓ is gone; age limits written in listing text are filled in on deploy (the
+  Volunteer Driver listing now needs 18+).
+- "0 miles away": exact DuPage ZIP centers (`ZIP5_COORDS`), saved student locations corrected on
+  deploy, and "Less than 1 mile away" under a mile. "1 open spot". Homepage example uses Wheaton.
+  Flyer reader fills in Spots.
+- Tested on a copy of the production data: 36/36 new checks and 30/30 earlier checks.
+
 ### What you changed yourself
 
 _Add your own entries here._

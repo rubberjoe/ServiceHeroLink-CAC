@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEMO_STATUS, isDemoEmail } from "@/lib/demo";
+import { hasEnded } from "@/lib/listing-dates";
 import { loadStudentContext, scoreListing } from "@/lib/recommend";
 
 export async function POST(req: NextRequest) {
@@ -52,19 +53,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Block applying to past opportunities
-    const checkDate = opp.endDate || opp.startDate;
-    if (checkDate) {
-      const end = new Date(checkDate);
-      end.setHours(23, 59, 59, 999);
-      if (end < new Date()) {
-        return NextResponse.json(
-          { error: "This opportunity has already ended" },
-          { status: 400 }
-        );
-      }
+    if (hasEnded(opp)) {
+      return NextResponse.json({ error: "This event has ended" }, { status: 400 });
     }
 
-    if (opp.status !== "OPEN") {
+    // Age limits are hard rules: a 16-year-old can't apply to an ages 14-15 program
+    if (profile.age != null && ((opp.minAge != null && profile.age < opp.minAge) || (opp.maxAge != null && profile.age > opp.maxAge))) {
+      return NextResponse.json({ error: "You're outside the age range for this opportunity." }, { status: 400 });
+    }
+
+    if (opp.status !== "OPEN" && !(opp.status === DEMO_STATUS && isDemoEmail(session.user.email))) {
       return NextResponse.json(
         { error: "This opportunity is no longer accepting applications" },
         { status: 400 }
@@ -147,6 +145,13 @@ export async function PATCH(req: NextRequest) {
     if (!applicationId || !status) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
+    if (!["SUBMITTED", "REVIEWING", "ACCEPTED", "REJECTED", "COMPLETED"].includes(status)) {
+      return NextResponse.json({ error: "Unknown status" }, { status: 400 });
+    }
+    const hoursNum = hours == null || hours === "" ? null : Number(hours);
+    if (status === "COMPLETED" && hoursNum != null && (!Number.isFinite(hoursNum) || hoursNum <= 0 || hoursNum > 24)) {
+      return NextResponse.json({ error: "Hours should be more than 0 and at most 24." }, { status: 400 });
+    }
 
     const app = await prisma.application.findUnique({
       where: { id: applicationId },
@@ -163,18 +168,19 @@ export async function PATCH(req: NextRequest) {
     });
 
     // If completed and hours provided, record hours
-    if (status === "COMPLETED" && hours && hours > 0) {
+    // Only the first time it's marked completed, so hours are never recorded twice
+    if (status === "COMPLETED" && app.status !== "COMPLETED" && hoursNum != null && hoursNum > 0) {
       await prisma.volunteerHour.create({
         data: {
           studentId: app.studentId,
           opportunityId: app.opportunityId,
-          hours: parseFloat(hours),
+          hours: Math.round(hoursNum * 4) / 4,
           verified: true,
         },
       });
       await prisma.studentProfile.update({
         where: { id: app.studentId },
-        data: { totalHours: { increment: parseFloat(hours) } },
+        data: { totalHours: { increment: Math.round(hoursNum * 4) / 4 } },
       });
       // Free a spot if needed logic can go here
     }

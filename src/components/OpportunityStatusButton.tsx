@@ -9,7 +9,7 @@ export function OpportunityStatusButton({ id, status }: { id: string; status: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const action = status === "OPEN" || status === "FILLED" ? "close" : status === "CLOSED" || status === "DRAFT" ? "open" : null;
+  const action = status === "OPEN" || status === "FILLED" || status === "DEMO" ? "close" : status === "CLOSED" || status === "DRAFT" ? "open" : null;
   if (!action) return null;
   const label = action === "close" ? "Close" : status === "DRAFT" ? "Publish" : "Reopen";
 

@@ -7,6 +7,7 @@ import { getCoordsFromZip, haversineDistance } from "@/lib/matching";
 import { loadStudentContext, scoreListing, SCORING_INCLUDE } from "@/lib/recommend";
 import { parseSkillTags } from "@/lib/skills";
 import { stripDemoMarker } from "@/lib/utils";
+import { hasEnded } from "@/lib/listing-dates";
 
 export async function GET(
   _req: NextRequest,
@@ -27,6 +28,7 @@ export async function GET(
     let fitScore: number | null = null;
     let growthScore: number | null = null;
     let hiddenBecause: string | null = null;
+    let outsideAge = false;
     let matchReasons: string[] = [];
     let matchBreakdown: { label: string; earned: number; weight: number }[] = [];
     let distance: number | null = null;
@@ -46,6 +48,7 @@ export async function GET(
         matchBreakdown = scored.breakdown;
         // Opened directly (e.g. from a link): show it, but say why it's left out of recommendations
         hiddenBecause = scored.hiddenBecause;
+        outsideAge = scored.outsideAge;
 
         if (!opp.isRemote && profile.zipCode && opp.zipCode) {
           const s = getCoordsFromZip(profile.zipCode);
@@ -126,6 +129,8 @@ export async function GET(
       fitScore,
       growthScore,
       hiddenBecause,
+      outsideAge,
+      hasEnded: hasEnded(opp),
       matchReasons,
       matchBreakdown,
       distance,

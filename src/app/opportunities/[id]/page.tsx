@@ -15,7 +15,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
-import { formatDate, formatTime, cn } from "@/lib/utils";
+import { formatDate, formatTime, cn, formatMiles, spotsText } from "@/lib/utils";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { MatchRadar } from "@/components/MatchRadar";
 
@@ -53,6 +53,8 @@ interface OppDetail {
   fitScore?: number;
   growthScore?: number;
   hiddenBecause?: string | null;
+  outsideAge?: boolean;
+  hasEnded?: boolean;
   careerSkills?: { skill: string; level: number; evidence: string }[];
   skillTagSource?: string | null;
   verificationStatus?: string | null;
@@ -243,7 +245,7 @@ export default function OpportunityDetailPage() {
                 {opp.isRemote
                   ? "Remote"
                   : [opp.city, opp.state].filter(Boolean).join(", ")}
-                {opp.distance != null && ` · ${opp.distance} mi`}
+                {opp.distance != null && !opp.isRemote && ` · ${formatMiles(opp.distance)}`}
               </span>
               {opp.startDate && (
                 <span className="flex items-center gap-1.5">
@@ -251,11 +253,12 @@ export default function OpportunityDetailPage() {
                   {formatDate(opp.startDate)}
                   {opp.startTime && ` · ${formatTime(opp.startTime)}`}
                   {opp.endTime && `–${formatTime(opp.endTime)}`}
+                  {opp.hasEnded && <span className="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Ended</span>}
                 </span>
               )}
               <span className="flex items-center gap-1.5">
                 <Users className="h-4 w-4" />
-                {spotsLeft > 0 ? `${spotsLeft} open spots (accepted volunteers)` : "Full"}
+                {spotsLeft > 0 ? `${spotsText(spotsLeft)} (accepted volunteers)` : "Full"}
               </span>
               {opp.daysOfWeek.length > 0 && (
                 <span className="flex items-center gap-1.5">
@@ -389,6 +392,17 @@ export default function OpportunityDetailPage() {
                   <div className="mt-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
                     You have applied. Status:{" "}
                     <strong>{opp.applicationStatus}</strong>
+                  </div>
+                ) : opp.hasEnded ? (
+                  <div role="status" className="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
+                    <strong>This event has ended.</strong> It&apos;s no longer taking applications.{" "}
+                    <Link href="/opportunities" className="font-medium text-brand-700 underline">Find upcoming opportunities</Link>
+                  </div>
+                ) : opp.outsideAge ? (
+                  <div role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <strong>{`This opportunity is for ages ${opp.minAge ?? 13}${opp.maxAge ? `–${opp.maxAge}` : "+"}.`}</strong>{" "}
+                    Your age is outside that range, so you can&apos;t apply.{" "}
+                    <Link href="/opportunities" className="font-medium text-brand-700 underline">See opportunities that fit</Link>
                   </div>
                 ) : success ? (
                   <div className="mt-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">

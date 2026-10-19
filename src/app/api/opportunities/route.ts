@@ -7,6 +7,7 @@ import { loadStudentContext, scoreListing, SCORING_INCLUDE } from "@/lib/recomme
 import { canonicalCause } from "@/lib/causes";
 import { parseSkillTags } from "@/lib/skills";
 import { stripDemoMarker } from "@/lib/utils";
+import { notEndedWhere } from "@/lib/listing-dates";
 
 // Scores depend on who is signed in, so this route is never prerendered at build time
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export async function GET(req: NextRequest) {
     const opportunities = await prisma.volunteerOpportunity.findMany({
       where: {
         status: "OPEN",
+        AND: [notEndedWhere()], // one-time events whose date has passed are over
         ...(q
           ? {
               OR: [
@@ -97,6 +99,8 @@ export async function GET(req: NextRequest) {
           hiddenByAvoid++;
           return null;
         }
+        // Hard filter: outside the listing's age limits
+        if (scored.outsideAge) return null;
         matchScore = scored.score;
         fitScore = scored.fit;
         growthScore = scored.growth;

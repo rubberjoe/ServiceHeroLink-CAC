@@ -1,6 +1,7 @@
 import { StudentProfile, VolunteerOpportunity, Skill, Category } from "@prisma/client";
 import { canonicalCauses } from "@/lib/causes";
 import { careerSkillsFromHave } from "@/lib/skills";
+import { formatMiles } from "@/lib/utils";
 
 export interface MatchResult {
   score: number;
@@ -59,11 +60,52 @@ const ZIP_COORDS: Record<string, { lat: number; lng: number; city: string; state
   "701": { lat: 29.9511, lng: -90.0715, city: "New Orleans", state: "LA" },
 };
 
+// Exact centers for the DuPage-area ZIP codes the site serves. Without these, every ZIP that
+// starts "601" (Wheaton, Glen Ellyn, Lombard…) got the same point and looked 0 miles apart.
+export const ZIP5_COORDS: Record<string, { lat: number; lng: number }> = {
+  "60101": { lat: 41.932, lng: -88.007 }, // Addison
+  "60106": { lat: 41.955, lng: -87.94 }, // Bensenville
+  "60108": { lat: 41.958, lng: -88.081 }, // Bloomingdale
+  "60126": { lat: 41.9, lng: -87.94 }, // Elmhurst
+  "60134": { lat: 41.887, lng: -88.305 }, // Geneva
+  "60137": { lat: 41.877, lng: -88.067 }, // Glen Ellyn
+  "60139": { lat: 41.92, lng: -88.075 }, // Glendale Heights
+  "60143": { lat: 41.975, lng: -88.007 }, // Itasca
+  "60148": { lat: 41.876, lng: -88.012 }, // Lombard
+  "60172": { lat: 41.985, lng: -88.08 }, // Roselle
+  "60181": { lat: 41.89, lng: -87.979 }, // Villa Park
+  "60185": { lat: 41.884, lng: -88.204 }, // West Chicago
+  "60187": { lat: 41.866, lng: -88.107 }, // Wheaton
+  "60188": { lat: 41.913, lng: -88.135 }, // Carol Stream
+  "60189": { lat: 41.84, lng: -88.12 }, // Wheaton (south)
+  "60190": { lat: 41.865, lng: -88.156 }, // Winfield
+  "60191": { lat: 41.963, lng: -87.979 }, // Wood Dale
+  "60440": { lat: 41.699, lng: -88.068 }, // Bolingbrook
+  "60502": { lat: 41.78, lng: -88.26 }, // Aurora
+  "60504": { lat: 41.75, lng: -88.24 }, // Aurora
+  "60515": { lat: 41.809, lng: -88.011 }, // Downers Grove
+  "60516": { lat: 41.763, lng: -88.02 }, // Downers Grove (south)
+  "60517": { lat: 41.745, lng: -88.05 }, // Woodridge
+  "60521": { lat: 41.801, lng: -87.937 }, // Hinsdale
+  "60523": { lat: 41.836, lng: -87.941 }, // Oak Brook
+  "60527": { lat: 41.745, lng: -87.935 }, // Willowbrook / Burr Ridge
+  "60532": { lat: 41.801, lng: -88.074 }, // Lisle
+  "60540": { lat: 41.766, lng: -88.15 }, // Naperville
+  "60555": { lat: 41.817, lng: -88.173 }, // Warrenville
+  "60559": { lat: 41.796, lng: -87.975 }, // Westmont
+  "60561": { lat: 41.751, lng: -87.974 }, // Darien
+  "60563": { lat: 41.802, lng: -88.185 }, // Naperville (north)
+  "60564": { lat: 41.708, lng: -88.2 }, // Naperville (south)
+  "60565": { lat: 41.73, lng: -88.125 }, // Naperville (southeast)
+};
+
 export function getCoordsFromZip(zip: string | null | undefined): { lat: number; lng: number } | null {
   if (!zip) return null;
   // Require a real 5-digit US ZIP
   const cleaned = String(zip).replace(/\D/g, "");
   if (cleaned.length < 5) return null;
+  const exact = ZIP5_COORDS[cleaned.slice(0, 5)];
+  if (exact) return exact;
   const prefix = cleaned.substring(0, 3);
   const data = ZIP_COORDS[prefix];
   if (data) return { lat: data.lat, lng: data.lng };
@@ -238,10 +280,9 @@ export function calculateMatch(
       if (opportunity.minAge || opportunity.maxAge) {
         reasons.push("You meet the age requirement");
       }
-    } else {
-      // 0 score for age if not met
-      reasons.push("Age requirement may not match");
     }
+    // Not met: 0 points. Not listed as a reason (reasons show with a ✓); the listing is
+    // left out of recommendations instead (recommend.ts, isOutsideAge).
   } else {
     earnedScore += ageWeight * 0.4; // unknown age = partial
   }
@@ -277,10 +318,10 @@ export function calculateMatch(
         // Closer = higher score
         const ratio = 1 - distanceMiles / (maxTravel * 1.5);
         earnedScore += Math.max(0.3, ratio) * distanceWeight;
-        reasons.push(`${distanceMiles} miles away`);
+        reasons.push(formatMiles(distanceMiles, true));
       } else if (distanceMiles <= maxTravel * 1.5) {
         earnedScore += 0.3 * distanceWeight;
-        reasons.push(`Slightly outside preferred range (${distanceMiles} mi)`);
+        reasons.push(`Slightly outside preferred range (${formatMiles(distanceMiles)})`);
       } else {
         // Still some points but low
         earnedScore += 0.1 * distanceWeight;

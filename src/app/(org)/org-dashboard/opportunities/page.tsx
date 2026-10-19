@@ -5,15 +5,17 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { OpportunityStatusButton } from "@/components/OpportunityStatusButton";
-import { formatDate, stripDemoMarker } from "@/lib/utils";
+import { formatDate, formatTime, stripDemoMarker } from "@/lib/utils";
+import { DEMO_STATUS } from "@/lib/demo-shared";
 import { FLAG_LABELS, type FlagType } from "@/lib/safety-flags";
 import { parseFlags } from "@/lib/safety";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   OPEN: { label: "Open", tone: "bg-emerald-100 text-emerald-800" },
+  [DEMO_STATUS]: { label: "Open (demo)", tone: "bg-emerald-100 text-emerald-800" },
   PENDING_REVIEW: { label: "Waiting for safety review", tone: "bg-amber-100 text-amber-800" },
   DRAFT: { label: "Draft", tone: "bg-slate-100 text-slate-700" },
   FILLED: { label: "Filled", tone: "bg-sky-100 text-sky-800" },
@@ -48,6 +50,8 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
       endTime: true,
       city: true,
       isRemote: true,
+      daysOfWeek: true,
+      shifts: { where: { date: { gte: new Date(new Date().toISOString().slice(0, 10)) } }, orderBy: { date: "asc" }, take: 1, select: { date: true, startTime: true, endTime: true } },
       spotsAvailable: true,
       spotsFilled: true,
       safetyFlags: true,
@@ -58,8 +62,26 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
   });
 
   const filter = FILTERS.some((f) => f.key === searchParams.status) ? searchParams.status! : "all";
-  const shown = filter === "all" ? opps : opps.filter((o) => o.status === filter || (filter === "CLOSED" && ["CLOSED", "FILLED", "ARCHIVED"].includes(o.status)));
-  const count = (key: string) => (key === "all" ? opps.length : opps.filter((o) => o.status === key || (key === "CLOSED" && ["CLOSED", "FILLED", "ARCHIVED"].includes(o.status))).length);
+  const inTab = (key: string, status: string) =>
+    key === "all" || status === key || (key === "OPEN" && status === DEMO_STATUS) || (key === "CLOSED" && ["CLOSED", "FILLED", "ARCHIVED"].includes(status));
+  const shown = opps.filter((o) => inTab(filter, o.status));
+  const count = (key: string) => opps.filter((o) => inTab(key, o.status)).length;
+  // One-time listings show their date; repeating ones show the next shift, or the days they happen
+  const when = (o: (typeof opps)[number]) => {
+    const next = o.shifts[0];
+    const days = (() => {
+      try {
+        const d = JSON.parse(o.daysOfWeek || "[]");
+        return Array.isArray(d) && d.length ? `Every ${d.join(", ")}` : null;
+      } catch {
+        return null;
+      }
+    })();
+    const date = o.startDate ? formatDate(o.startDate) : next ? `Next shift ${formatDate(next.date)}` : days ?? "No date set";
+    const start = o.startDate || !next ? o.startTime : next.startTime;
+    const end = o.startDate || !next ? o.endTime : next.endTime;
+    return [date, start && end ? `${formatTime(start)} – ${formatTime(end)}` : null];
+  };
 
   return (
     <div className="min-h-screen">
@@ -120,8 +142,7 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
                       </div>
                       <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-500">
                         {[
-                          o.startDate ? formatDate(o.startDate) : "No date set",
-                          o.startTime && o.endTime ? `${o.startTime}–${o.endTime}` : null,
+                          ...when(o),
                           o.isRemote ? "Remote" : o.city,
                           `${o.spotsFilled}/${o.spotsAvailable} spots filled`,
                           `${o._count.applications} ${o._count.applications === 1 ? "application" : "applications"}`,
@@ -152,6 +173,12 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
                       <Link href={`/org-dashboard/applications?opportunity=${o.id}`} className="btn-secondary text-sm">
                         Applications
                       </Link>
+                      {o.status !== "REMOVED" && (
+                        <Link href={`/org-dashboard/opportunities/${o.id}/edit`} className="btn-secondary text-sm">
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                          Edit
+                        </Link>
+                      )}
                       <OpportunityStatusButton id={o.id} status={o.status} />
                     </div>
                   </div>

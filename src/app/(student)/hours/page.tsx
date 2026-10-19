@@ -366,7 +366,7 @@ export default function HoursPage() {
               ) : (
                 items.map((i) => (
                   <tr key={i.id} className="border-b border-slate-100 last:border-0">
-                    <td className="p-3">{new Date(i.date).toLocaleDateString()}</td>
+                    <td className="p-3">{new Date(i.date).toLocaleDateString("en-US", { timeZone: "UTC" })}</td>
                     <td className="p-3">{i.organization}</td>
                     <td className="p-3">{i.opportunity} — {i.shift}</td>
                     <td className="p-3 text-right font-medium">{i.hours}</td>

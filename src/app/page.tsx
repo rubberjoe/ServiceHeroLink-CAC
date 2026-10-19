@@ -220,7 +220,7 @@ export default function HomePage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-semibold text-slate-900">STEM Tutoring for Middle Schoolers</h3>
-                <p className="text-sm text-slate-500">TechBridge Youth · New York, NY</p>
+                <p className="text-sm text-slate-500">TechBridge Youth · Wheaton, IL</p>
               </div>
               <span className="badge match-high text-sm font-bold">92% Match</span>
             </div>
@@ -232,7 +232,7 @@ export default function HomePage() {
               <li className="flex gap-1.5"><span className="text-brand-500">✓</span> You meet the age requirement</li>
             </ul>
             <p className="mt-4 text-xs text-slate-500">
-              Example for a volunteer with STEM interests, tutoring skill, and Saturday availability near ZIP 10001.
+              Example for a volunteer with STEM interests, tutoring skill, and Saturday availability near ZIP 60187.
             </p>
           </Reveal>
         </div>

@@ -24,6 +24,7 @@ const FlyerSchema = z.object({
   endTime: z.string().nullable().describe("24-hour HH:MM, else null"),
   daysOfWeek: z.array(z.enum(DAYS as [string, ...string[]])),
   minAge: z.number().int().nullable(),
+  spotsAvailable: z.number().int().nullable().describe("How many volunteers are needed, if the flyer says (e.g. 'We need 15 volunteers' = 15), else null"),
   maxAge: z.number().int().nullable(),
   categories: z.array(z.enum(CAUSES as [string, ...string[]])).describe("1-3 causes that fit"),
   readable: z.boolean().describe("False if the image is not a volunteer flyer or is too blurry to read"),
@@ -43,6 +44,7 @@ export type FlyerFields = {
   endTime: string;
   daysOfWeek: string[];
   minAge: number | null;
+  spotsAvailable: number | null;
   maxAge: number | null;
   categories: string[];
 };
@@ -111,6 +113,7 @@ export async function readFlyer(dataUrl: string, today = new Date()): Promise<{ 
       endTime,
       daysOfWeek: out.daysOfWeek,
       minAge,
+      spotsAvailable: out.spotsAvailable != null && out.spotsAvailable >= 1 && out.spotsAvailable <= 500 ? out.spotsAvailable : null,
       maxAge,
       categories: out.categories.slice(0, 3),
     },
