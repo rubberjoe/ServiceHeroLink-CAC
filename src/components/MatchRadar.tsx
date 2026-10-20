@@ -13,6 +13,7 @@ export function MatchRadar({ breakdown, size = 240 }: { breakdown: Factor[]; siz
   const factors = breakdown.filter((b) => b.weight > 0);
   if (factors.length < 3) return null;
 
+  const pad = 30; // side room so long labels ("Times", "Distance") are never cut off
   const c = size / 2;
   const r = size / 2 - 42; // room for labels
   const n = factors.length;
@@ -24,7 +25,7 @@ export function MatchRadar({ breakdown, size = 240 }: { breakdown: Factor[]; siz
   const summary = factors.map((b) => `${t("f_" + b.label)} ${Math.round(pct(b) * 100)}%`).join(", ");
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={`Match breakdown: ${summary}`} className="max-w-full">
+    <svg viewBox={`${-pad} 0 ${size + 2 * pad} ${size}`} width={size + 2 * pad} height={size} role="img" aria-label={`Match breakdown: ${summary}`} className="max-w-full">
       {[0.25, 0.5, 0.75, 1].map((f) => (
         <polygon key={f} points={ring(f)} fill="none" className="stroke-slate-200" strokeWidth={1} />
       ))}

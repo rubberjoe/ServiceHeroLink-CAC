@@ -15,6 +15,8 @@ import { DEMO_DOMAIN, DEMO_ORG_SLUG, DEMO_STATUS } from "@/lib/demo-shared";
 
 export { DEMO_DOMAIN, DEMO_ORG_SLUG, DEMO_STATUS, isDemoEmail } from "@/lib/demo-shared";
 const RESET_AFTER_MS = 6 * 3600000;
+// Sandboxes built before the last seed change are rebuilt on the next demo sign-in
+const SEED_UPDATED = new Date("2026-10-20T22:27:00Z");
 
 export const demoEnabled = () => process.env.DISABLE_DEMO !== "true";
 
@@ -244,7 +246,7 @@ export async function ensureDemo() {
   const complete = await prisma.adminNotification.count({ where: { user: { email: ORG_EMAIL } } });
   // Sandboxes built before the seed wrote skill tags have none: rebuild those right away
   const tagged = await prisma.volunteerOpportunity.count({ where: { organization: { slug: DEMO_ORG_SLUG }, skillTags: { not: null } } });
-  if (org && complete > 0 && tagged > 0 && Date.now() - org.createdAt.getTime() < RESET_AFTER_MS) return;
+  if (org && complete > 0 && tagged > 0 && org.createdAt > SEED_UPDATED && Date.now() - org.createdAt.getTime() < RESET_AFTER_MS) return;
   // One rebuild at a time per server; a second click waits for the first
   building ??= (async () => {
     try {

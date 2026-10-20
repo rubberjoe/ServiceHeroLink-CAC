@@ -3,6 +3,7 @@ import { CountUp } from "@/components/CountUp";
 import { shiftHours } from "@/lib/shifts";
 import { VOLUNTEER_HOUR_VALUE } from "@/lib/utils";
 import { DEMO_ORG_SLUG, DEMO_STATUS } from "@/lib/demo";
+import { notEndedWhere } from "@/lib/listing-dates";
 
 /** Live numbers from the database. Renders nothing if the database is empty or unreachable. */
 export async function HeroStats() {
@@ -12,7 +13,8 @@ export async function HeroStats() {
   try {
     const [o, p, done] = await Promise.all([
       prisma.organization.count({ where: { verificationStatus: { not: "SUSPENDED" }, slug: { not: DEMO_ORG_SLUG } } }),
-      prisma.volunteerOpportunity.count({ where: { status: "OPEN" } }),
+      // Same rule as search and the map: ended listings don't count
+      prisma.volunteerOpportunity.count({ where: { status: "OPEN", AND: [notEndedWhere()] } }),
       prisma.shiftAssignment.findMany({
         where: { status: "COMPLETED", shift: { opportunity: { status: { not: DEMO_STATUS } } } },
         select: { shift: { select: { startTime: true, endTime: true } } },
