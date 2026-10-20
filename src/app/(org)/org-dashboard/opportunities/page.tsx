@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { OpportunityStatusButton } from "@/components/OpportunityStatusButton";
+import { DeleteListingButton } from "@/components/DeleteListingButton";
 import { formatDate, formatTime, stripDemoMarker } from "@/lib/utils";
 import { DEMO_STATUS } from "@/lib/demo-shared";
 import { FLAG_LABELS, type FlagType } from "@/lib/safety-flags";
@@ -60,6 +61,16 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
     },
     orderBy: { createdAt: "desc" },
   });
+
+  // Listings with a shift sign-up or waitlist spot can't be deleted
+  const signedUp = new Set(
+    (
+      await prisma.shift.findMany({
+        where: { opportunityId: { in: opps.map((o) => o.id) }, OR: [{ assignments: { some: {} } }, { waitlist: { some: {} } }] },
+        select: { opportunityId: true },
+      })
+    ).map((sh) => sh.opportunityId)
+  );
 
   const filter = FILTERS.some((f) => f.key === searchParams.status) ? searchParams.status! : "all";
   const inTab = (key: string, status: string) =>
@@ -180,6 +191,10 @@ export default async function OrgOpportunitiesPage({ searchParams }: { searchPar
                         </Link>
                       )}
                       <OpportunityStatusButton id={o.id} status={o.status} />
+                      {/* Only listings nobody has applied or signed up for can be deleted; the rest can be closed */}
+                      {o._count.applications === 0 && !signedUp.has(o.id) && (
+                        <DeleteListingButton id={o.id} title={stripDemoMarker(o.title) ?? ""} />
+                      )}
                     </div>
                   </div>
                 </li>

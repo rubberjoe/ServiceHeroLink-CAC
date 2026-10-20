@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { PushToggle } from "@/components/PushToggle";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { INTERESTS, SKILLS, DAYS_OF_WEEK } from "@/lib/utils";
 import { canonicalCauses } from "@/lib/causes";
 import { CAREER_SKILLS, SKILL_BLURBS } from "@/lib/skills";
@@ -354,6 +355,7 @@ export default function ProfilePage() {
             {saving ? "Saving..." : "Save Profile"}
           </button>
         </form>
+        <DeleteAccount />
       </main>
     </div>
   );

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import Link from "next/link";
 import { Plus, Users, Briefcase, FileText } from "lucide-react";
 import { formatDate } from "@/lib/utils";
@@ -141,6 +142,7 @@ export default async function OrgDashboard() {
             </div>
           )}
         </section>
+        <DeleteAccount organization />
       </main>
     </div>
   );

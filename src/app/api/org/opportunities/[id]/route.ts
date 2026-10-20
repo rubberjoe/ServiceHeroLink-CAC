@@ -219,3 +219,32 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   return NextResponse.json({ status });
 }
+
+/** Delete a listing for good, but only while nobody has applied or signed up for a shift. */
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  const r = await ownListing(params.id);
+  if (r.error) return r.error;
+  const { opp, userId } = r;
+
+  const [applications, signups, waitlist] = await Promise.all([
+    prisma.application.count({ where: { opportunityId: opp.id } }),
+    prisma.shiftAssignment.count({ where: { shift: { opportunityId: opp.id } } }),
+    prisma.shiftWaitlist.count({ where: { shift: { opportunityId: opp.id } } }),
+  ]);
+  if (applications + signups + waitlist > 0) {
+    return NextResponse.json(
+      { error: "Students have already signed up for this listing, so it can't be deleted. Close it instead." },
+      { status: 400 }
+    );
+  }
+
+  await prisma.volunteerOpportunity.delete({ where: { id: opp.id } });
+  await writeAuditLog({
+    actorId: userId,
+    action: "OPPORTUNITY_DELETED",
+    targetType: "OPPORTUNITY",
+    targetId: opp.id,
+    metadata: { title: opp.title },
+  }).catch(() => {});
+  return NextResponse.json({ ok: true });
+}
