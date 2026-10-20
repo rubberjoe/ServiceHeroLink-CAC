@@ -162,6 +162,13 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    if (!(ALLOWED_NEXT[app.status] ?? []).includes(status)) {
+      return NextResponse.json(
+        { error: app.status === "COMPLETED" ? "This application is already completed." : status === "COMPLETED" ? "Accept the application before marking it completed." : "That status change isn't allowed." },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.application.update({
       where: { id: applicationId },
       data: { status },
@@ -190,6 +197,11 @@ export async function PATCH(req: NextRequest) {
         where: { id: app.opportunityId },
         data: { spotsFilled: { increment: 1 } },
       });
+    } else if (status === "REJECTED" && app.status === "ACCEPTED" && app.opportunity.spotsFilled > 0) {
+      await prisma.volunteerOpportunity.update({
+        where: { id: app.opportunityId },
+        data: { spotsFilled: { decrement: 1 } },
+      });
     }
 
     return NextResponse.json(updated);
@@ -198,6 +210,15 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+// Which status an application can move to next (completed is final; only accepted volunteers complete)
+const ALLOWED_NEXT: Record<string, string[]> = {
+  SUBMITTED: ["REVIEWING", "ACCEPTED", "REJECTED"],
+  REVIEWING: ["ACCEPTED", "REJECTED"],
+  ACCEPTED: ["COMPLETED", "REJECTED"],
+  REJECTED: ["REVIEWING", "ACCEPTED"],
+  COMPLETED: [],
+};
 
 export async function DELETE(req: NextRequest) {
   try {

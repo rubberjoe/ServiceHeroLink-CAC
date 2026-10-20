@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import type { CareerSkill } from "@/lib/skills";
 
 /**
  * One-click demo accounts ("Try the demo" button, no sign-up).
@@ -30,6 +31,25 @@ function dayFromToday(n: number) {
   const d = new Date(Date.now() + n * DAY);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const runsOn = (d: Date, days: string[]) => days.includes(WEEKDAYS[d.getUTCDay()]);
+/** The first day at least `min` days away that the listing actually runs on. */
+function nextOn(days: string[], min: number) {
+  for (let n = min; n < min + 14; n++) if (runsOn(dayFromToday(n), days)) return dayFromToday(n);
+  return dayFromToday(min);
+}
+/** The latest day the listing ran on before today, `weeksAgo` Monday-start weeks back (0 = this week). */
+function pastOn(days: string[], weeksAgo: number) {
+  const today = dayFromToday(0);
+  const monday = -((today.getUTCDay() + 6) % 7) - 7 * weeksAgo;
+  for (let n = Math.min(monday + 6, -1); n >= monday; n--) if (runsOn(dayFromToday(n), days)) return dayFromToday(n);
+  for (let n = -1; n > -14; n--) if (runsOn(dayFromToday(n), days)) return dayFromToday(n);
+  return dayFromToday(-1);
+}
+const shortDate = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+
+type DemoTag = { skill: CareerSkill; level: 1 | 2 | 3; evidence: string };
 
 async function categoryId(name: string) {
   return (await prisma.category.upsert({ where: { name }, update: {}, create: { name } })).id;
@@ -96,8 +116,11 @@ async function build() {
 
   const [food, edu, env] = await Promise.all(["Food Assistance", "Education", "Environment"].map(categoryId));
   const [tutoring, customer, gardening] = await Promise.all(["Tutoring", "Customer Service", "Gardening"].map(skillId));
-  const opp = (title: string, description: string, cat: string, skill: string, days: string[], startTime: string, endTime: string) =>
-    prisma.volunteerOpportunity.create({
+  // Skill tags are written here (not left to the tagger) so the skills chart works right after every reset.
+  // Each evidence quote is copied from the description, the same rule the AI tagger has to follow.
+  const opp = async (title: string, description: string, cat: string, skill: string, days: string[], startTime: string, endTime: string, tags: DemoTag[], setting: string, spotsFilled: number) => ({
+    days,
+    ...(await prisma.volunteerOpportunity.create({
       data: {
         organizationId: org.id,
         title,
@@ -112,14 +135,24 @@ async function build() {
         endTime,
         daysOfWeek: JSON.stringify(days),
         spotsAvailable: 20,
+        spotsFilled,
         status: DEMO_STATUS,
+        skillTags: JSON.stringify(tags.map((t) => ({ ...t, confidence: 0.9 }))),
+        skillTagSource: "keywords",
+        skillTaggedAt: new Date(),
+        setting,
         categories: { create: [{ categoryId: cat }] },
         requiredSkills: { create: [{ skillId: skill }] },
       },
-    });
-  const pantry = await opp("Saturday Pantry Sorting", "Sort donations, stock shelves and help families shop for groceries.", food, customer, ["Saturday"], "09:00", "12:00");
-  const homework = await opp("Homework Help Club", "Help elementary students with reading and math after school.", edu, tutoring, ["Tuesday", "Thursday"], "15:30", "17:30");
-  const garden = await opp("Community Garden Crew", "Plant, weed and harvest vegetables that go straight to the pantry.", env, gardening, ["Saturday"], "13:00", "15:00");
+    })),
+  });
+  // Alex and both friends are accepted on the first three, so 3 spots are filled
+  const pantry = await opp("Saturday Pantry Sorting", "Sort donations as a team, stock shelves and greet families as they shop for groceries.", food, customer, ["Saturday"], "09:00", "12:00",
+    [{ skill: "Teamwork", level: 2, evidence: "Sort donations as a team" }, { skill: "Communication", level: 2, evidence: "greet families" }, { skill: "Equity & inclusion", level: 1, evidence: "families" }], "indoor", 3);
+  const homework = await opp("Homework Help Club", "Tutor elementary students in reading and math after school, and explain each problem step by step.", edu, tutoring, ["Tuesday", "Thursday"], "15:30", "17:30",
+    [{ skill: "Leadership", level: 2, evidence: "Tutor elementary students" }, { skill: "Communication", level: 2, evidence: "explain each problem" }, { skill: "Critical thinking", level: 1, evidence: "step by step" }], "indoor", 3);
+  const garden = await opp("Community Garden Crew", "Drop in any day from 1 to 3 PM. Work with a crew to plant, weed and harvest vegetables that go straight to the pantry, and help plan what to grow next.", env, gardening, WEEKDAYS, "13:00", "15:00",
+    [{ skill: "Teamwork", level: 2, evidence: "Work with a crew" }, { skill: "Critical thinking", level: 1, evidence: "plan what to grow next" }, { skill: "Career & self-development", level: 1, evidence: "plant, weed and harvest" }], "outdoor", 3);
 
   const student = await makeStudent(STUDENT_EMAIL, "Alex Demo", {
     age: 16,
@@ -143,29 +176,30 @@ async function build() {
     for (const f of friendIds) await prisma.application.create({ data: { studentId: f, opportunityId: o.id, status: "ACCEPTED", matchScore: 75 } });
   }
   // Something for the organization to review
-  await prisma.application.create({ data: { studentId: me, opportunityId: (await opp("Holiday Food Drive", "Collect and pack donations for the holiday food drive.", food, customer, ["Saturday"], "10:00", "14:00")).id, status: "SUBMITTED", message: "I'd love to help with the food drive!", matchScore: 91 } });
+  await prisma.application.create({ data: { studentId: me, opportunityId: (await opp("Holiday Food Drive", "Greet donors, then pack donations together for the holiday food drive.", food, customer, ["Saturday"], "10:00", "14:00",
+    [{ skill: "Communication", level: 1, evidence: "Greet donors" }, { skill: "Teamwork", level: 2, evidence: "pack donations together" }], "indoor", 0)).id, status: "SUBMITTED", message: "I'd love to help with the food drive!", matchScore: 91 } });
 
-  const shift = async (o: { id: string; title: string }, title: string, daysAway: number, start: string, end: string, roles: { name: string; capacity: number }[]) =>
+  const shift = async (o: { id: string; title: string }, title: string, date: Date, start: string, end: string, roles: { name: string; capacity: number }[]) =>
     prisma.shift.create({
-      data: { opportunityId: o.id, title, date: dayFromToday(daysAway), startTime: start, endTime: end, roles: { create: roles } },
+      data: { opportunityId: o.id, title, date, startTime: start, endTime: end, roles: { create: roles } },
       include: { roles: true },
     });
 
-  // Ten weeks of history: a 4-week current streak plus earlier shifts
+  // Ten weeks of history (weeks ago, always on a day the listing runs): a 4-week current streak plus earlier shifts
   const past: [typeof pantry, string, number, string, string][] = [
-    [pantry, "Pantry sorting", -70, "09:00", "12:00"],
-    [homework, "Reading buddies", -63, "15:30", "17:30"],
-    [garden, "Spring planting", -56, "13:00", "15:00"],
-    [homework, "Math help", -42, "15:30", "17:30"],
-    [pantry, "Pantry sorting", -28, "09:00", "12:00"],
-    [homework, "Reading buddies", -21, "15:30", "17:30"],
-    [pantry, "Family shopping help", -14, "09:00", "12:00"],
-    [garden, "Harvest day", -7, "13:00", "15:00"],
-    [homework, "Math help", -2, "15:30", "17:30"],
+    [pantry, "Pantry sorting", 10, "09:00", "12:00"],
+    [homework, "Reading buddies", 9, "15:30", "17:30"],
+    [garden, "Spring planting", 8, "13:00", "15:00"],
+    [homework, "Math help", 6, "15:30", "17:30"],
+    [pantry, "Pantry sorting", 4, "09:00", "12:00"],
+    [homework, "Reading buddies", 3, "15:30", "17:30"],
+    [pantry, "Family shopping help", 2, "09:00", "12:00"],
+    [garden, "Harvest day", 1, "13:00", "15:00"],
+    [homework, "Math help", 0, "15:30", "17:30"],
   ];
   const doneIds: string[] = [];
-  for (const [o, title, d, s, e] of past) {
-    const sh = await shift(o, title, d, s, e, [{ name: "Volunteer", capacity: 4 }]);
+  for (const [o, title, w, s, e] of past) {
+    const sh = await shift(o, title, pastOn(o.days, w), s, e, [{ name: "Volunteer", capacity: 4 }]);
     await prisma.shift.update({ where: { id: sh.id }, data: { status: "COMPLETED" } });
     const a = await prisma.shiftAssignment.create({ data: { shiftId: sh.id, roleId: sh.roles[0].id, studentId: me, status: "COMPLETED" } });
     doneIds.push(a.id);
@@ -179,20 +213,21 @@ async function build() {
 
   // Coming up: one assigned shift, one full shift with Alex on the waitlist, one open shift to grab,
   // and a short-staffed shift tomorrow for "Help needed now"
-  const next = await shift(pantry, "Pantry sorting", 1, "09:00", "12:00", [{ name: "Sorter", capacity: 4 }, { name: "Greeter", capacity: 2 }]);
+  const nextPantry = nextOn(pantry.days, 1);
+  const next = await shift(pantry, "Pantry sorting", nextPantry, "09:00", "12:00", [{ name: "Sorter", capacity: 4 }, { name: "Greeter", capacity: 2 }]);
   await prisma.shiftAssignment.create({ data: { shiftId: next.id, roleId: next.roles[0].id, studentId: me, status: "CONFIRMED" } });
   await prisma.shiftAssignment.create({ data: { shiftId: next.id, roleId: next.roles[0].id, studentId: friendIds[0], status: "ASSIGNED" } });
 
-  const full = await shift(homework, "Reading buddies", 5, "15:30", "17:30", [{ name: "Reading buddy", capacity: 2 }]);
+  const full = await shift(homework, "Reading buddies", nextOn(homework.days, 3),"15:30", "17:30", [{ name: "Reading buddy", capacity: 2 }]);
   for (const f of friendIds) await prisma.shiftAssignment.create({ data: { shiftId: full.id, roleId: full.roles[0].id, studentId: f, status: "CONFIRMED" } });
   await prisma.shiftWaitlist.create({ data: { shiftId: full.id, roleId: full.roles[0].id, studentId: me } });
 
-  await shift(garden, "Fall cleanup", 8, "13:00", "15:00", [{ name: "Garden crew", capacity: 6 }]);
-  const urgent = await shift(garden, "Emergency harvest before the frost", 1, "13:00", "15:00", [{ name: "Harvester", capacity: 5 }]);
+  await shift(garden, "Fall cleanup", nextOn(garden.days, 8),"13:00", "15:00", [{ name: "Garden crew", capacity: 6 }]);
+  const urgent = await shift(garden, "Emergency harvest before the frost", dayFromToday(1),"13:00", "15:00", [{ name: "Harvester", capacity: 5 }]);
   await prisma.shiftAssignment.create({ data: { shiftId: urgent.id, roleId: urgent.roles[0].id, studentId: friendIds[1], status: "CONFIRMED" } });
 
   const notes = [
-    { title: "Tomorrow-ish: Saturday Pantry Sorting", body: "Sorter · 9:00 AM – 12:00 PM. See you there!", link: "/my-shifts" },
+    { title: `Coming up ${shortDate(nextPantry)}: Saturday Pantry Sorting`, body: "Sorter · 9:00 AM – 12:00 PM. See you there!", link: "/my-shifts" },
     { title: "Help needed: Community Garden Crew", body: "Riverside Community Pantry (Demo) needs 4 more people tomorrow, 1:00 PM – 3:00 PM", link: "/discover#help-now" },
     { title: "💌 A thank-you from Riverside Community Pantry (Demo)", body: "Alex, the families you helped today couldn't stop smiling. Thank you for your kindness!", link: "/hours" },
   ];
@@ -207,7 +242,9 @@ export async function ensureDemo() {
   const org = await prisma.organization.findUnique({ where: { slug: DEMO_ORG_SLUG }, select: { createdAt: true } });
   // build() writes the organization's notification last, so it only exists when a build finished
   const complete = await prisma.adminNotification.count({ where: { user: { email: ORG_EMAIL } } });
-  if (org && complete > 0 && Date.now() - org.createdAt.getTime() < RESET_AFTER_MS) return;
+  // Sandboxes built before the seed wrote skill tags have none: rebuild those right away
+  const tagged = await prisma.volunteerOpportunity.count({ where: { organization: { slug: DEMO_ORG_SLUG }, skillTags: { not: null } } });
+  if (org && complete > 0 && tagged > 0 && Date.now() - org.createdAt.getTime() < RESET_AFTER_MS) return;
   // One rebuild at a time per server; a second click waits for the first
   building ??= (async () => {
     try {

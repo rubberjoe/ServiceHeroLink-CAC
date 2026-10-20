@@ -77,6 +77,14 @@ function ApplicationsList() {
     setUpdating(null);
   }
 
+  // Same rules as the server: only accepted volunteers can be marked completed, and completed is final
+  const NEXT_STATUS: Record<string, string[]> = {
+    SUBMITTED: ["REVIEWING", "ACCEPTED", "REJECTED"],
+    REVIEWING: ["ACCEPTED", "REJECTED"],
+    ACCEPTED: ["COMPLETED", "REJECTED"],
+    REJECTED: ["REVIEWING", "ACCEPTED"],
+    COMPLETED: [],
+  };
   const LABEL: Record<string, string> = { REVIEWING: "Mark reviewing", ACCEPTED: "Accept", REJECTED: "Decline", COMPLETED: "Mark completed" };
 
   const statusColor: Record<string, string> = {
@@ -227,9 +235,8 @@ function ApplicationsList() {
                     </form>
                   ) : (
                     <div className="mt-4 flex flex-wrap gap-2">
-                      {["REVIEWING", "ACCEPTED", "REJECTED", "COMPLETED"].map(
-                        (s) =>
-                          app.status !== s && (
+                      {(NEXT_STATUS[app.status] ?? []).map(
+                        (s) => (
                             <button
                               key={s}
                               disabled={updating === app.id}

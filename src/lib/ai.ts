@@ -96,6 +96,8 @@ async function askGemini<T extends z.ZodType>(
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
         body: request(strict),
+        // A stuck request gives up so the caller can fall back to its rules instead of hanging
+        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -125,6 +127,7 @@ const GEMINI_RPM = Math.max(1, Number(process.env.GEMINI_RPM) || 8);
 // ...and leave a short gap between requests so they never go out in a burst
 const GEMINI_MIN_GAP_MS = Math.max(0, Number(process.env.GEMINI_MIN_GAP_MS ?? 2000));
 const sent: number[] = [];
+const GEMINI_TIMEOUT_MS = Math.max(5000, Number(process.env.GEMINI_TIMEOUT_MS) || 30000);
 /** Waits until another Gemini request fits: at least the minimum gap since the last one, and within the minute's budget. */
 async function geminiSlot() {
   for (;;) {

@@ -257,6 +257,7 @@ export default function GrowthPage() {
                 <input className="input flex-1" maxLength={200} value={career} onChange={(e) => setCareer(e.target.value)} placeholder="e.g. I want to be a nurse" onKeyDown={(e) => e.key === "Enter" && career.trim().length >= 3 && buildPlan()} />
                 <button className="btn-primary" disabled={planning || career.trim().length < 3} onClick={buildPlan}>{planning ? "Planning…" : "Build my plan"}</button>
               </div>
+              {planning && <p className="mt-2 text-sm text-slate-500" role="status">Our AI is reading real listings near you. This can take up to a minute.</p>}
               {plan && (
                 <div className="mt-4 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -293,6 +294,7 @@ export default function GrowthPage() {
               <button className="btn-secondary inline-flex items-center gap-1" disabled={drafting} onClick={draft}>
                 <Sparkles className="h-4 w-4" aria-hidden="true" /> {drafting ? "Drafting…" : bullets ? "Draft again" : "Draft my bullets"}
               </button>
+              {drafting && <p className="mt-2 text-sm text-slate-500" role="status">Writing bullets from your hours. This can take up to a minute.</p>}
               {bullets && bullets.length === 0 && <p className="mt-3 text-sm text-slate-500">You need some verified hours first. Once an organization confirms your hours, come back here.</p>}
               {bullets && bullets.length > 0 && (
                 <div className="mt-3 space-y-2">
