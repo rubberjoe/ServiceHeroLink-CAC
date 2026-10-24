@@ -38,6 +38,7 @@ function RegisterForm() {
           password,
           role,
           age: role === "STUDENT" ? age : undefined,
+          parentConsent: role === "STUDENT" && age < 18 ? parentConsent : undefined,
           zipCode: zipCode || undefined,
           orgName: role === "ORGANIZATION" ? orgName || name : undefined,
         }),

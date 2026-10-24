@@ -4,13 +4,15 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { uniqueSlug, writeAuditLog, sanitizeText } from "@/lib/permissions";
 import { Prisma } from "@prisma/client";
+import { ADULT_AGE, CONSENT_REQUIRED, MIN_AGE, TOO_YOUNG } from "@/lib/consent";
 
 const registerSchema = z.object({
   email: z.string().email().max(200),
   password: z.string().min(6).max(200),
   name: z.string().min(2).max(120),
   role: z.enum(["STUDENT", "ORGANIZATION"]),
-  age: z.number().min(13).max(120).optional(),
+  age: z.number().int().min(MIN_AGE, TOO_YOUNG).max(120).optional(),
+  parentConsent: z.boolean().optional(),
   zipCode: z.string().max(10).optional(),
   orgName: z.string().min(2).max(200).optional(),
 });
@@ -61,6 +63,13 @@ export async function POST(req: NextRequest) {
     const name = sanitizeText(data.name, 120);
 
     if (data.role === "STUDENT") {
+      if (data.age === undefined) {
+        return NextResponse.json({ error: "Please enter your age." }, { status: 400 });
+      }
+      const minor = data.age < ADULT_AGE;
+      if (minor && data.parentConsent !== true) {
+        return NextResponse.json({ error: CONSENT_REQUIRED }, { status: 400 });
+      }
       const user = await prisma.user.create({
         data: {
           email,
@@ -70,7 +79,8 @@ export async function POST(req: NextRequest) {
           status: "ACTIVE",
           studentProfile: {
             create: {
-              age: data.age || 18,
+              age: data.age,
+              parentConsentAt: minor ? new Date() : null,
               zipCode: data.zipCode || "",
               travelDistance: 15,
               interests: "[]",

@@ -7,6 +7,7 @@ import { cleanGoalSkills } from "@/lib/skills";
 import { describeRules, parseStoredRules, rulesFromText } from "@/lib/avoid";
 import { embedProfile } from "@/lib/embeddings";
 import { stripDemoMarker } from "@/lib/utils";
+import { ageChangeError } from "@/lib/consent";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -64,6 +65,15 @@ export async function PUT(req: NextRequest) {
     avoid = { avoidText: text || null, avoidRules: text ? JSON.stringify(parsed.rules) : null };
   }
   const coords = body.zipCode ? getCoordsFromZip(body.zipCode) : null;
+
+  if (body.age !== undefined && body.age !== null) {
+    const now = await prisma.studentProfile.findUnique({
+      where: { id: session.user.studentProfileId },
+      select: { age: true, parentConsentAt: true },
+    });
+    const problem = now ? ageChangeError(Number(body.age), now) : null;
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  }
 
   const profile = await prisma.studentProfile.update({
     where: { id: session.user.studentProfileId },

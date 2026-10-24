@@ -58,6 +58,7 @@ model StudentProfile {
   id              String   @id @default(cuid())
   userId          String   @unique
   age             Int?
+  parentConsentAt DateTime? // when a student under 18 confirmed a parent or guardian knows (sign-up)
   zipCode         String?
   city            String?
   state           String?

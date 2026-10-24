@@ -39,6 +39,7 @@ function makeStudents(): { profile: StudentProfile; goals: CareerSkill[] }[] {
       id: `sim-${i}`,
       userId: `sim-user-${i}`,
       age: 14 + Math.floor(r() * 4),
+      parentConsentAt: null,
       zipCode: "60187",
       city: "Wheaton",
       state: "IL",

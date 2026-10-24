@@ -6,6 +6,7 @@ import { getCoordsFromZip } from "@/lib/matching";
 import { TIMES, canonicalCauses } from "@/lib/causes";
 import { cleanGoalSkills } from "@/lib/skills";
 import { embedProfile } from "@/lib/embeddings";
+import { MIN_AGE, ageChangeError } from "@/lib/consent";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -17,7 +18,12 @@ export async function POST(req: Request) {
   const days = list(b.days);
   const travel = Math.min(50, Math.max(1, Number(b.travel) || 15));
   // Optional extras filled in by "Tell us about yourself"
-  const age = Number.isInteger(b.age) && b.age >= 10 && b.age <= 100 ? b.age : undefined;
+  let age = Number.isInteger(b.age) && b.age >= MIN_AGE && b.age <= 100 ? (b.age as number) : undefined;
+  if (age !== undefined) {
+    // An age read from their sentence never skips the sign-up consent rules; it's just left out
+    const now = await prisma.studentProfile.findUnique({ where: { id }, select: { age: true, parentConsentAt: true } });
+    if (!now || ageChangeError(age, now)) age = undefined;
+  }
   const zipCode = typeof b.zipCode === "string" && /^\d{5}$/.test(b.zipCode) ? b.zipCode : undefined;
   const coords = zipCode ? getCoordsFromZip(zipCode) : null;
   const times = list(b.times).filter((t) => (TIMES as readonly string[]).includes(t));
