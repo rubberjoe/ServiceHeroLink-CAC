@@ -4,7 +4,9 @@ import { toJSONSchema, type z } from "zod/v4";
 
 /**
  * One place for every AI call in the app. Claude when ANTHROPIC_API_KEY is set, otherwise
- * Google Gemini when GEMINI_API_KEY is set (AI_PROVIDER=gemini|claude picks one when both are).
+ * Google Gemini when GEMINI_API_KEY is set (AI_PROVIDER=gemini|claude picks one when both are),
+ * otherwise OpenAI when OPENAI_API_KEY is set. With an OpenAI key, OpenAI is also the backup
+ * when the main provider fails (Gemini's free models are often busy or out of quota).
  *
  * - The model only ever turns words into data with a fixed JSON shape (structured output).
  *   Our own code checks that data and makes every decision.
@@ -18,16 +20,19 @@ const CLAUDE_MODEL = "claude-opus-5-5";
 // Tried in order: Gemini often answers "high demand" (503) on one model while another is free
 const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.7-flash").split(",").map((m) => m.trim()).filter(Boolean);
 
-export function aiProvider(): "claude" | "gemini" | null {
+const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-5-mini";
+
+export function aiProvider(): "claude" | "gemini" | "openai" | null {
   const claude = !!process.env.ANTHROPIC_API_KEY;
   const gemini = !!process.env.GEMINI_API_KEY;
   if (process.env.AI_PROVIDER === "gemini" && gemini) return "gemini";
   if (process.env.AI_PROVIDER === "claude" && claude) return "claude";
-  return claude ? "claude" : gemini ? "gemini" : null;
+  return claude ? "claude" : gemini ? "gemini" : process.env.OPENAI_API_KEY ? "openai" : null;
 }
 
 /** The model name shown on /admin → AI tools. */
-export const AI_MODEL = aiProvider() === "gemini" ? GEMINI_MODELS[0] : CLAUDE_MODEL;
+export const AI_MODEL =
+  aiProvider() === "gemini" ? GEMINI_MODELS[0] : aiProvider() === "openai" ? OPENAI_MODEL : CLAUDE_MODEL;
 
 export function aiEnabled(): boolean {
   return aiProvider() !== null;
@@ -47,7 +52,23 @@ export async function askClaude<T extends z.ZodType>(
   content: string | Content,
   opts: { maxTokens?: number; effort?: "low" | "medium" | "high" } = {}
 ): Promise<z.infer<T>> {
-  if (aiProvider() === "gemini") return askGemini(schema, system, content, opts);
+  const provider = aiProvider();
+  if (provider === "openai") return askOpenAI(schema, system, content, opts);
+  try {
+    return provider === "gemini" ? await askGemini(schema, system, content, opts) : await askClaudeOnly(schema, system, content, opts);
+  } catch (err) {
+    if (!process.env.OPENAI_API_KEY) throw err;
+    console.error(`${provider} failed, trying OpenAI:`, err instanceof Error ? err.message.slice(0, 200) : err);
+    return askOpenAI(schema, system, content, opts);
+  }
+}
+
+async function askClaudeOnly<T extends z.ZodType>(
+  schema: T,
+  system: string,
+  content: string | Content,
+  opts: { maxTokens?: number; effort?: "low" | "medium" | "high" }
+): Promise<z.infer<T>> {
   const res = await getClient().beta.messages.parse({
     model: CLAUDE_MODEL,
     max_tokens: opts.maxTokens ?? 4000,
@@ -92,13 +113,21 @@ async function askGemini<T extends z.ZodType>(
   for (const model of GEMINI_MODELS) {
     for (let attempt = 0; attempt < 3; attempt++) {
       await geminiSlot();
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-        body: request(strict),
-        // A stuck request gives up so the caller can fall back to its rules instead of hanging
-        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-      });
+      let res: Response;
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+          body: request(strict),
+          // A stuck request gives up so the caller can fall back to its rules instead of hanging
+          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+        });
+      } catch (err) {
+        // Timed out or the network failed: this model is stuck, so move on to the next one
+        lastError = `${model}: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300);
+        console.error("Gemini error:", lastError);
+        break;
+      }
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
@@ -121,6 +150,47 @@ async function askGemini<T extends z.ZodType>(
   }
   throw new Error(`Gemini request failed (${lastError})`);
 }
+
+/**
+ * Same contract again, on OpenAI's Chat Completions API. JSON mode plus the schema in the
+ * instructions (strict schema mode rejects optional fields), then the same zod validation.
+ */
+async function askOpenAI<T extends z.ZodType>(
+  schema: T,
+  system: string,
+  content: string | Content,
+  opts: { maxTokens?: number }
+): Promise<z.infer<T>> {
+  const parts = (typeof content === "string" ? [{ type: "text", text: content } as const] : content).map((b) => {
+    if (b.type === "text") return { type: "text", text: b.text };
+    if (b.type === "image" && b.source.type === "base64") {
+      return { type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } };
+    }
+    throw new Error(`OpenAI path can't send a ${b.type} block`);
+  });
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      response_format: { type: "json_object" },
+      // Reasoning models spend part of this budget thinking, so leave room for the answer
+      max_completion_tokens: (opts.maxTokens ?? 4000) + 4000,
+      messages: [
+        { role: "system", content: `${system}\n\nReply with only JSON matching this JSON Schema:\n${JSON.stringify(toJSONSchema(schema))}` },
+        { role: "user", content: parts },
+      ],
+    }),
+    signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`OpenAI request failed (${OPENAI_MODEL}: ${res.status} ${data.error?.message ?? ""})`.slice(0, 300));
+  const text: string = data.choices?.[0]?.message?.content ?? "";
+  if (!text) throw new Error(`No output from ${OPENAI_MODEL} (finish_reason: ${data.choices?.[0]?.finish_reason ?? "none"})`);
+  return schema.parse(JSON.parse(text)) as z.infer<T>;
+}
+
+const OPENAI_TIMEOUT_MS = Math.max(5000, Number(process.env.OPENAI_TIMEOUT_MS) || 45000);
 
 // The free Gemini tier allows ~10 requests a minute; stay under it (GEMINI_RPM to change)
 const GEMINI_RPM = Math.max(1, Number(process.env.GEMINI_RPM) || 8);
