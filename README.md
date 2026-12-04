@@ -1,310 +1,142 @@
 # ServiceHeroLink
 
-Connect volunteers with opportunities that match their interests, skills, schedule, age, and location — with real match percentages and explanations.
+**Find volunteer opportunities that actually fit you, and turn your service hours into proof of real skills.**
 
-**Not affiliated with VolunteerMatch.org.**
+Joseph and Lucas Maillet · Built for the 2026 Congressional App Challenge
 
+**Live site: [volunteermatch-mbnl.onrender.com](https://volunteermatch-mbnl.onrender.com)**. Click
+**Try the demo** for a ready-made student or organization account, no sign-up needed.
 
-## Canonical production URL
+![ServiceHeroLink home page](docs/screenshot.webp)
 
-**Production hostname (required):** `https://volunteermatch-mbnl.onrender.com`
+## What it is
 
-Product name: **ServiceHeroLink**. Render keeps the original `volunteermatch-mbnl` address even though the service was renamed.
+High school students need volunteer hours for graduation, clubs and scholarships, but most
+volunteer sites are long lists that ignore a student's age and schedule, and finished hours end up
+as a number on a form. Small nonprofits, meanwhile, struggle to find teen volunteers.
 
-Set these on Render (**Build** and **Runtime**), then **redeploy**:
+ServiceHeroLink matches students with opportunities near them in DuPage County, Illinois, and
+explains every match:
 
-```text
-NEXTAUTH_URL=https://volunteermatch-mbnl.onrender.com
-NEXT_PUBLIC_APP_URL=https://volunteermatch-mbnl.onrender.com
-APP_URL=https://volunteermatch-mbnl.onrender.com
-NEXTAUTH_SECRET=<long random string>
-DATABASE_URL=<your postgres url>
-```
+- **Smart matching.** Every listing gets a match score from the student's interests, skills,
+  distance, age and schedule, with the reasons shown ("Free on Saturday mornings", "4.2 mi away").
+  An AI model also matches by meaning, so "I love little kids" finds childcare listings.
+- **Hard rules the AI can't break.** Age limits and each student's "avoid" list ("allergic to cats,
+  nothing before 9") are filters, so an unsafe or unwanted listing never shows up.
+- **Hours become skills.** After a shift, a student writes a short reflection; the AI picks out the
+  career skills they used and quotes their own words as proof. A career planner turns a goal like
+  "I want to be a nurse" into real next steps.
+- **Verified hours.** Organizations accept applications, schedule shifts and confirm completed
+  hours, so students get a printable record they can trust.
+- **Help for nonprofits.** Organizations post listings (or photograph a paper flyer and let the AI
+  fill in the form), review applicants, run check-ins, and send one-tap thank-you notes.
+- **For everyone.** Works in English and Spanish, installs as a phone app, and keeps working with
+  simple keyword rules if the AI is unavailable.
 
-Verify: `GET https://volunteermatch-mbnl.onrender.com/api/health`
+More detail on every AI feature, its guardrails and its test results is in
+[docs/AI.md](docs/AI.md).
 
-If one of the URL settings points at a different `*.onrender.com` name (such as the old
-`serviceherolink.onrender.com`, which returns 404), `next.config.mjs` replaces it with the
-address above, so sign-in and links still work. Fixing the setting on Render is still cleaner.
+## Tech stack
 
-## Quick start (local)
+- [Next.js 14](https://nextjs.org/) (App Router), React, TypeScript and Tailwind CSS
+- PostgreSQL with [Prisma](https://www.prisma.io/)
+- [NextAuth](https://next-auth.js.org/) for sign-in
+- AI: Claude, Gemini or OpenAI (whichever key you set) for reading text and flyer photos, and the
+  open `all-MiniLM-L6-v2` model, run on our own server, for matching by meaning
+- Hosted on [Render](https://render.com)
+
+## Run it locally
+
+You need **Node.js 20 or newer** and a **PostgreSQL** database. The easiest local database is Docker:
 
 ```bash
-npm install
-cp .env.example .env
-# For local SQLite: set provider to "sqlite" in prisma/schema.prisma
-# and DATABASE_URL="file:./dev.db"
-npx prisma db push
-npm run db:seed
-npm run dev
+docker run --name servicehero-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
 ```
 
-## Render deployment
+A free hosted Postgres from [Supabase](https://supabase.com) or [Neon](https://neon.tech) works too.
+If you install Postgres yourself, create the database with UTF-8 encoding.
 
-1. Use PostgreSQL (`provider = "postgresql"` is already set in schema).
-2. Env vars (set for **Build** and **Runtime** on Render):
-   - `DATABASE_URL` — Postgres connection string
-   - `NEXTAUTH_SECRET` — long random string (≥32 chars)
-   - `NEXTAUTH_URL` — **canonical public URL** users use (custom domain preferred), e.g. `https://www.example.com` — **not** a hard-coded old service name
-   - `NEXT_PUBLIC_APP_URL` — same canonical URL (embedded at **build** time; change requires redeploy)
+1. **Get the code and install:**
 
-   After changing URL env vars you **must** trigger a new deploy. Runtime-only changes do not update `NEXT_PUBLIC_*` values baked into the client bundle.
-
-   Check config (safe): `GET /api/health` returns whether vars are set and the resolved hostname only.
-3. **Build command (production with existing data):**
    ```bash
-   npm install && npx prisma generate && npm run db:safe-push && npm run build
+   git clone https://github.com/rubberjoe/ServiceHeroLink-CAC.git
+   cd ServiceHeroLink-CAC
+   npm install
    ```
-   `db:safe-push` runs:
-   1. `scripts/prepare-org-slugs.ts` — backfills unique non-null slugs for existing orgs
-   2. `prisma migrate deploy` — applies the idempotent migration that creates
-      `Organization_slug_key` (UNIQUE) without dropping tables or deleting rows
 
-   Do **not** use `prisma db push --force-reset` or `--accept-data-loss`.
+2. **Configure:** copy the example settings and fill in the two required ones.
 
-4. Start: `npm run start`
-5. Seed only on empty databases: `npx tsx prisma/seed.ts`
+   ```bash
+   cp .env.example .env
+   ```
 
-## Demo accounts (after seed)
-
-| Role | Email | Password |
-|------|-------|----------|
-| Volunteer | alex@student.edu | CHANGE_ME_student |
-| Volunteer | jordan@student.edu | CHANGE_ME_student |
-| Volunteer | sam@student.edu | CHANGE_ME_student |
-| Organization | contact@techbridge.org | CHANGE_ME_org |
-| Volunteer (demo) | maya@student.edu, priya@student.edu, diego@student.edu, aisha@student.edu, tyler@student.edu, sofia@student.edu, ethan@student.edu, hannah@student.edu, marcus@student.edu, lena@student.edu, omar@student.edu, chloe@student.edu | CHANGE_ME_student |
-
-The 12 demo volunteers are created from **Admin → Organizations → Add demo students** (or by setting `SEED_DEMO_STUDENTS=true` on deploy). Each is registered for the opportunities that best match their profile. They share a known password — remove them before real use.
-
-## Try the demo (no account)
-
-The home page and login page have a **Try the demo** button. One click signs into a ready-made
-student (`/dashboard`) or organization (`/org-dashboard`) with hours, streaks, badges, thank-you notes,
-a waitlist and a "help needed now" shift already filled in.
-
-- Everything lives under one private demo organization whose opportunities use status `DEMO`, so it never
-  shows in public listings, search, the map, stats or the leaderboard.
-- Demo accounts can browse real opportunities but can't apply to them or file reports.
-- The sandbox is wiped and rebuilt every 6 hours (code: `src/lib/demo.ts`). Set `DISABLE_DEMO=true` to turn it off.
-
-## Engagement features
-
-| Feature | Where |
-|---|---|
-| Weekly streaks + "My Year in Service" recap with a shareable story image | `/hours`, `/dashboard`, `/recap` |
-| Hour goals with presets, pace projection and a suggested next shift (saved to the profile) | `/hours`, `/dashboard` |
-| Discover learns from swipes (skips saved server-side, causes you like rank higher) | `/discover` |
-| "Help needed now": shifts in the next 48 h with open spots | `/discover` + alerts |
-| Counselor/parent read-only link with CSV export, revocable | `/hours` → `/record/<token>` |
-| Post-shift 👍/👎 ratings with tags, shown as "Students say" | `/my-shifts`, org + opportunity pages |
-| Shift reminders (24 h and 2 h before) | in-app bell + push |
-| Waitlists with automatic promotion when someone cancels; accepted volunteers can pick open shifts | `/my-shifts`, org Schedule |
-| One-tap thank-you notes from organizations | `/org-dashboard/thanks` |
-| School leaderboard (opt-in, first name + last initial) | `/leaderboard`, profile |
-| Skill & cause badges with skill-specific certificates | `/hours`, `/certificate?skill=…` |
-| Notification bell + optional Web Push | navbar, profile |
-
-**Background jobs:** set `CRON_SECRET` and call `GET /api/cron?key=<CRON_SECRET>` every 10–15 minutes
-(Render Cron Job or a free pinger such as cron-job.org). It sends shift reminders and "help needed now" alerts.
-
-**Push notifications (optional):** run `npx web-push generate-vapid-keys` once and set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
-(Build + Runtime), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Without them, everything still appears in the in-app bell.
-
-## Turning on the AI
-
-Set one environment variable on Render (ServiceHeroLink → **Environment**) and redeploy:
-
-```text
-ANTHROPIC_API_KEY=<your key from https://console.anthropic.com/settings/keys>
-```
-
-Prefer Google Gemini? Set `GEMINI_API_KEY` instead (or as well, with `AI_PROVIDER=gemini`).
-Every AI feature goes through `askClaude()` in `src/lib/ai.ts`, which sends the same prompt and
-JSON schema to Gemini and validates the answer with the same checks. If Gemini is busy it tries
-the next model in `GEMINI_MODEL`, and if all fail the feature falls back to the keyword rules.
-
-The deploy step then re-tags every listing with the AI (replacing the keyword tags) and the
-site starts using Claude for the features below. Without the key, every feature still works
-on a simple keyword-rule fallback. Admins can check the status at **/admin → AI tools**.
-
-Optional: `DISABLE_EMBEDDINGS=true` turns off meaning-based matching (feature 4) if the
-server ever runs short on memory.
-
-## How the AI works
-
-Other apps track your hours. ServiceHeroLink plans what you learn next.
-
-The AI never makes the final decision. Every AI feature is a pipeline where each step has a
-job and gets checked:
-
-```text
-messy words  →  AI reads them with a fixed  →  clean data saved  →  our code decides  →  we measure it
-(listings,      list and a required JSON       in the database      (filters, growth      against a simple
- reflections)   shape (structured output)                           formula, ranking)     baseline
-```
-
-- **Model:** Claude Opus 5.5 (`claude-opus-5-5`, Anthropic) for reading text and flyer photos,
-  through the official SDK with structured outputs. `all-MiniLM-L6-v2` (run locally with
-  transformers.js, no paid API) for embeddings.
-- **Code:** `src/lib/ai.ts` (one place for all Claude calls), `skills.ts`, `skill-tagger.ts`,
-  `growth.ts`, `recommend.ts`, `avoid.ts`, `embeddings.ts`, `reflections.ts`, `career.ts`,
-  `safety.ts`, `flyer.ts`, `resume.ts`, `learn-weights.ts`.
-
-### The skill list
-
-The 8 NACE career-readiness competencies (National Association of Colleges and Employers):
-Career & self-development, Communication, Critical thinking, Equity & inclusion, Leadership,
-Professionalism, Teamwork, Technology.
-
-### Features
-
-1. **AI skill tags for every listing.** Each description goes to the model once with the 8
-   skills. It returns which skills the listing builds, how much (1-3), and the exact words that
-   prove it. Our code keeps a tag only if the skill is on the list **and the quoted words really
-   appear in the listing** (a guard against the AI making things up).
-2. **The growth formula and the skill balance score.** Students pick 2-3 *skills I want to
-   build*. Each listing gets a growth score (0-100): how much it builds those skills, with less
-   credit for skills the student already has lots of hours in.
    ```text
-   need(s)   = (1.0 if s is a goal skill, else 0.3) / (1 + hours in s / 5)
-   growth    = 100 × Σ level × need(skill) / Σ level
-   final     = 0.6 × fit + 0.4 × growth          (after hard filters: age, avoid)
-   balance   = 100 × entropy(hours across the 8 skills) / ln 8
+   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
+   NEXTAUTH_SECRET="any-long-random-string"
+   NEXTAUTH_URL="http://localhost:3000"
+   NEXT_PUBLIC_APP_URL="http://localhost:3000"
+   APP_URL="http://localhost:3000"
    ```
-   A shift's hours are split across the skills its listing builds, by level. Cards say why:
-   "Builds Leadership, one of your goal skills (0 hours so far)." The balance chart is on
-   **My Hours** and **Skill Growth**.
-3. **Avoid really works.** The student types what to avoid ("allergic to cats, nothing before
-   9, not on Sundays"). The AI only turns the words into rules; our code applies them as hard
-   filters everywhere (lists, dashboard, Discover, Squad, career plans), so an avoided listing
-   can never sneak in. The page shows the rules it understood.
-4. **Matching by meaning (embeddings).** Listings and the student's own description become
-   384-number vectors; similar meaning points the same way. Similarity (scaled per student) is
-   blended into the Interests part of fit, so "I love little kids" finds childcare listings
-   even when no tag says "kids".
-5. **Reflections become skill evidence.** After a shift, the student writes 2-3 sentences. The
-   AI picks out the skills they used and quotes the sentence that proves it (same quote check):
-   "Practiced Leadership: 'I showed two new volunteers how to sort cans.'"
-6. **Career path planner (retrieval).** "I want to be a nurse" → the AI picks 3 of the 8
-   skills → our code finds the real listings with the highest growth score for them → the AI
-   writes a 3-step plan using **only** those listings → our code checks every listing in the
-   plan is one it was given, or throws the plan away.
 
-Add-ons: **A. Safety check on new listings** (money, personal info, unsafe for minors, private
-meeting place; flagged listings wait for an admin) · **B. Snap a flyer** (an organization
-photographs a paper flyer and the form fills itself; our code rejects past dates and bad ZIPs)
-· **C. Résumé bullets** from verified hours and the student's own words (hours are added by our
-code, never the AI) · **D. Learning to rank** (learns the fit/growth weights from real
-applications once there are at least 100, and only saves them if they beat 0.6/0.4 on students
-it didn't train on).
+   Everything else in `.env.example` is optional. With no AI key, every feature still works on
+   keyword rules; add `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `OPENAI_API_KEY` to turn the AI on.
 
-**Student flyer scanner** (`/scan-flyer`, `src/lib/flyer-match.ts`). A student photographs a
-flyer they found (or types it in when the AI is off). Our code compares it with every open
-listing (organization name, title, date, place, cause, and meaning via the embedding model) and
-shows up to 3 matches with the reasons, so the student can sign up there and get verified hours.
-If none fits, they can save it as a **private plan** (`PersonalPlan` table): only that student
-sees it, on My Shifts and in their calendar file. Hours from private plans are shown on My Hours
-as "not verified" and never count toward verified hours or skill growth.
+3. **Create the tables and add sample data:**
 
-### Privacy
+   ```bash
+   npx prisma migrate deploy
+   npx tsx prisma/seed.ts
+   ```
 
-We never send a student's name, email or ZIP code to the AI. We send only the text a task
-needs: a listing description, a reflection, an avoid phrase, a career goal. Student-typed text
-is run through `redactForAI()` first, which removes ZIP codes, emails, phone numbers and street
-addresses. Embeddings are computed on our own server.
+   The seed prints the sample accounts and their password when it finishes. Set `SEED_PASSWORD`
+   in `.env` first if you want to choose it; otherwise it's random.
 
-### Tests and results
+4. **Start it:**
 
-All test scripts are read-only on the database. See `evals/README.md` for details.
+   ```bash
+   npm run dev
+   ```
 
-| Test | Command | Result so far |
-| --- | --- | --- |
-| Growth formula: 20 made-up students × 10 picks | `npm run eval:growth` | With keyword tags (Oct 16): see table below. **Re-run after the AI tags exist.** |
-| Avoid → rules, 20 phrases | `npm run eval:avoid` (`-- --ai` for Claude) | Keyword rules: 20 of 20 correct (19 before the Oct 17 negation update). AI: run with the key. |
-| Avoid → rules, 15 harder "not / but / only" phrases | `npm run eval:avoid -- evals/avoid-phrases-negation.json` | Keyword rules: 15 of 15 correct. AI: run with the key. |
-| Safety check, 20 bad + 20 normal listings | `npm run eval:safety` (`-- --ai`, `-- --real`) | Keyword rules: caught 20 of 20, 0 of 20 false alarms; held 1 of 86 real listings (it does ask volunteers to pay program fees). |
-| Career planner, 10 careers | `npm run eval:career` | 30 of 30 suggested listings are real, open listings. |
-| Skill tags vs. your own tags on 30 listings | `npm run eval:tagger` | **Needs your hand tags** in `evals/tagger-gold.csv` first. |
-| Reflections vs. your tags on 20 real reflections | `npm run eval:reflections` | **Needs 20 real reflections** in `evals/reflections-gold.csv`. |
-| Embeddings, hit rate at 5 | `npm run eval:embeddings` | **Needs 10 friends' favorites** in `evals/favorites.json`. |
-| Learning to rank | `npm run ai:learn-weights -- --dry-run` | 27 applications so far; needs 100. Weights stay 0.6/0.4. |
+   Open <http://localhost:3000>. Sign in with a sample account, or click **Try the demo**.
 
-Growth simulation with keyword tags (before the AI tags; run Oct 16, before the keyword
-rules were updated on Oct 17, so re-run it for current numbers):
+Optional: `npm run db:seed:demo` adds real DuPage County organizations and listings (built from
+public information).
 
-| Average after 10 picks | Balance score | Goal skills reached | Average fit of picks |
-| --- | --- | --- | --- |
-| Today's scoring (fit only) | 48.6 | 0.20 of 2.4 | 71.4 |
-| Growth formula 0.7 / 0.3 | 64.2 | 0.45 of 2.4 | 68.9 |
-| Growth formula 0.6 / 0.4 | 67.5 | 0.50 of 2.4 | 67.4 |
-| Growth formula 0.5 / 0.5 | 69.8 | 0.65 of 2.4 | 66.3 |
+## Project structure
 
-Honest caveat: the avoid phrases, the safety test listings and the keyword rules were all
-written by the same author (with an AI coding assistant), so those keyword scores are
-optimistic. Write your own new phrases and listings for a fair test.
-
-**How the keyword rules handle "not", "don't" and "but"** (`src/lib/negation.ts`): text is
-split into clauses, and each clause is marked negative ("no", "don't", "can't", "hate",
-"scared of", "allergic"), positive ("love", "fine", "only") or a double negative that means
-yes ("don't mind", "not afraid of", "no problem with"). So "I love animals but kids scare me"
-avoids only kids, "I'm only free 3-6pm" becomes a time window, a reflection saying "I didn't
-talk to anyone" doesn't count as Communication, and "we never ask for your home address"
-doesn't trip the safety check.
-
-### Fit (the original match score)
-
-Weights: Interests/Categories 25%, Skills 20%, Distance 20%, Age 15%, Days 12%, Times 8%.
-Distance uses ZIP centroids + Haversine. Unknown ZIPs never invent a location. Interests now
-blend in meaning similarity, and when a listing has no hand-entered skills, Skills compares
-the career skills it builds with what the student is already good at.
-
-## Database migrations (production)
-
-Production databases that were originally created with `prisma db push` are **baselined**
-on first deploy via `scripts/db-deploy.ts`:
-
-1. Detects existing `Organization` table
-2. Marks `20250924120000_baseline` as already applied (does not re-create tables)
-3. Runs `prepare-org-slugs.ts` to ensure unique non-null slugs
-4. Runs `prisma migrate deploy` to apply only pending migrations (slug unique index)
-
-Render build command:
-
-```bash
-npm install && npx prisma generate && npm run db:safe-push && npm run build
+```
+src/app/            Pages and API routes (Next.js App Router)
+  (student)/        Student pages: dashboard, hours, growth, discover, squad...
+  (org)/            Organization dashboard: listings, applicants, schedule, check-in
+  admin/            Admin tools: verifying organizations, reviewing flagged listings
+  api/              Server endpoints
+src/lib/            Matching, AI, avoid rules, skills, growth formula, permissions
+src/components/     Shared React components
+prisma/             Database schema, migrations and seed scripts
+scripts/            Deploy script and evaluation scripts (npm run eval:*)
+evals/              Test sets for the evaluation scripts
+docs/               AI details (AI.md) and deployment notes (DEPLOY.md)
 ```
 
+## Testing the AI
 
-## Creating an admin (no Shell)
+The evaluation scripts measure each AI feature against a simple keyword baseline and only read the
+database. For example `npm run eval:avoid`, `npm run eval:safety` and `npm run eval:career`. The
+full list, with results so far, is in [docs/AI.md](docs/AI.md#tests-and-results) and
+[evals/README.md](evals/README.md).
 
-On Render → **Environment**, set:
+## Deploying
 
-- `ADMIN_EMAIL` — your email
-- `ADMIN_PASSWORD` — at least 8 characters
+Render settings, the production URL, migrations and creating an admin are in
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
-Redeploy. The deploy script creates or promotes that user to `ADMIN`.
+## How we built it
 
-Then open `/login`, sign in, and go to `/admin`.
+We came up with the idea, chose the features and the safeguards, set up the hosting, database and
+AI accounts, and tested the site. Claude Code, an AI coding assistant, wrote the code from our
+instructions. [AI_LOG.md](AI_LOG.md) records what it wrote and what changed afterward, because the
+Congressional App Challenge asks entrants to disclose AI help.
 
-After it works, you can delete `ADMIN_PASSWORD` from Environment (optional) so the password is not kept in plain env vars.
+## License
 
-## Demo seed data (DuPage County)
-
-Safe, **additive** seed — does **not** delete production users/orgs/opportunities.
-
-```bash
-npm run db:seed:demo
-# or
-npx tsx prisma/seed-dupage-demo.ts
-# or
-npx prisma db seed
-```
-
-- **Students:** `*.student.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_student`
-- **Orgs:** `seed+{slug}@volunteermatch-demo.local` — random passwords; these are unclaimed listings (status *pending*, not verified) built from public information
-- **Admin (if created):** `admin.seed@volunteermatch-demo.local` / `CHANGE_ME_seed_admin`
-- The listings are real (from public information). Where each organization came from is
-  recorded in its admin-only verification notes; visible text carries no "[DEMO SEED]" marker
-  (the deploy step removes any that are left).
-
+All rights reserved. Not affiliated with VolunteerMatch.org.
