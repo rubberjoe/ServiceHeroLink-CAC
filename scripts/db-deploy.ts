@@ -175,7 +175,7 @@ async function main() {
     }
   }
 
-  // Opt-in: demo students (name@student.edu / CHANGE_ME_student). Set SEED_DEMO_STUDENTS=true to run.
+  // Opt-in: demo students (name@student.edu, password SEED_PASSWORD). Set SEED_DEMO_STUDENTS=true to run.
   if (process.env.SEED_DEMO_STUDENTS === "true") {
     try {
       const { seedDemoStudents } = await import("../src/lib/seed-demo-students");

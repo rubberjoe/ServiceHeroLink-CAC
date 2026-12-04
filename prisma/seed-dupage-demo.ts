@@ -12,7 +12,7 @@
  *   - Admin:     admin.seed@volunteermatch-demo.local
  *   - Orgs/opps descriptions include marker: [DEMO SEED]
  *
- * Demo student password (all students): CHANGE_ME_seed_student
+ * Demo student password (all students): SEED_PASSWORD, or a random one printed at the end
  * Demo org accounts get random passwords (unclaimed listings); reset via an admin if needed.
  *
  * Run explicitly (never on every deploy):
@@ -25,12 +25,13 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import { seedPassword } from "../src/lib/seed-password";
 import orgsData from "./data/dupage-orgs.json";
 
 const prisma = new PrismaClient();
 
 const DEMO_MARKER = "[DEMO SEED]";
-const STUDENT_PASSWORD = "CHANGE_ME_seed_student";
+const STUDENT_PASSWORD = seedPassword();
 const STUDENT_DOMAIN = "volunteermatch-demo.local";
 
 function slugify(name: string): string {
@@ -185,7 +186,9 @@ async function seedAdmin() {
     console.log(`  Admin already exists: ${email}`);
     return;
   }
-  const passwordHash = await bcrypt.hash("CHANGE_ME_seed_admin", 12);
+  // A fresh random password each time (never a fixed one written in the code)
+  const password = randomBytes(12).toString("base64url");
+  const passwordHash = await bcrypt.hash(password, 12);
   await prisma.user.create({
     data: {
       email,
@@ -195,7 +198,7 @@ async function seedAdmin() {
       status: "ACTIVE",
     },
   });
-  console.log(`  Created demo admin: ${email} / CHANGE_ME_seed_admin`);
+  console.log(`  Created demo admin: ${email} / ${password} (shown once; save it now)`);
 }
 
 async function seedStudents(count: number) {

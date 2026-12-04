@@ -148,8 +148,7 @@ export const ES: Record<string, string> = {
   "Invalid email or password": "Correo o contraseña incorrectos",
   "I confirm a parent or guardian is aware that I am creating this account and may volunteer through ServiceHeroLink.": "Confirmo que mi padre, madre o tutor sabe que estoy creando esta cuenta y que puedo hacer voluntariado a través de ServiceHeroLink.",
   "After signing up you can add interests, skills, and availability on your profile to improve match scores.": "Después de registrarte puedes agregar intereses, habilidades y disponibilidad a tu perfil para mejorar tus puntuaciones.",
-  "Demo accounts": "Cuentas de demostración", "Student: alex@student.edu / CHANGE_ME_student": "Estudiante: alex@student.edu / CHANGE_ME_student",
-  "Organization: contact@techbridge.org / CHANGE_ME_org": "Organización: contact@techbridge.org / CHANGE_ME_org",
+  "Demo accounts": "Cuentas de demostración",
 
   // ── Student dashboard / discover / quickstart ──
   "Here’s what’s happening with your volunteering.": "Esto es lo que pasa con tu voluntariado.",
@@ -310,7 +309,7 @@ export const ES: Record<string, string> = {
   "Append-only record of sensitive admin and platform actions.": "Registro (solo de adición) de acciones sensibles de administración y de la plataforma.",
   "Set opportunity to {0}?": "¿Cambiar la oportunidad a {0}?", "Set status to {0}?": "¿Cambiar el estado a {0}?", "Demo data": "Datos de demostración",
   "Add demo students": "Agregar estudiantes de demostración", "Import DuPage organizations": "Importar organizaciones de DuPage", "Import failed": "No se pudo importar",
-  "Add demo students (name@student.edu, password CHANGE_ME_student) and register them for matching opportunities?": "¿Agregar estudiantes de demostración (nombre@student.edu, contraseña CHANGE_ME_student) e inscribirlos en oportunidades compatibles?",
+  "Add demo students (name@student.edu) and register them for matching opportunities? They share one password, shown when they're created.": "¿Agregar estudiantes de demostración (nombre@student.edu) e inscribirlos en oportunidades compatibles? Comparten una contraseña, que se muestra al crearlos.",
   "Add the DuPage County organizations? Existing data is not changed or deleted.": "¿Agregar las organizaciones del condado de DuPage? Los datos existentes no se cambian ni se eliminan.",
   "Created {0} students ({1} existed); {2} registrations added.": "Se crearon {0} estudiantes ({1} ya existían); se agregaron {2} inscripciones.",
   "Imported {0} organizations ({1} opportunities); {2} already existed.": "Se importaron {0} organizaciones ({1} oportunidades); {2} ya existían.",

@@ -1,14 +1,15 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { calculateMatch } from "@/lib/matching";
+import { seedPassword } from "@/lib/seed-password";
 
 /**
- * Demo student accounts: <firstname>@student.edu, password "CHANGE_ME_student".
+ * Demo student accounts: <firstname>@student.edu, sharing one password (SEED_PASSWORD, or a
+ * random one returned to the admin who created them).
  * Each one gets a different profile and is registered (applied) to the opportunities
  * that match that profile best. Additive and idempotent. Fictional people, demo use only.
  */
 
-export const DEMO_STUDENT_PASSWORD = "CHANGE_ME_student";
 
 const WEEKEND = { Saturday: ["morning", "afternoon"], Sunday: ["afternoon"] };
 const WEEKDAY = { Monday: ["afternoon"], Wednesday: ["afternoon"], Saturday: ["morning"] };
@@ -51,7 +52,8 @@ const PEOPLE: Person[] = [
 ];
 
 export async function seedDemoStudents() {
-  const passwordHash = await bcrypt.hash(DEMO_STUDENT_PASSWORD, 10);
+  const password = seedPassword();
+  const passwordHash = await bcrypt.hash(password, 10);
   let created = 0;
   let skipped = 0;
   let registrations = 0;
@@ -133,5 +135,5 @@ export async function seedDemoStudents() {
     }
   }
 
-  return { created, skipped, registrations };
+  return { created, skipped, registrations, password };
 }

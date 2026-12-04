@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { seedPassword, randomPassword } from "../src/lib/seed-password";
 
 const prisma = new PrismaClient();
 
@@ -120,7 +121,7 @@ async function main() {
     },
   ];
 
-  const orgPassword = await bcrypt.hash("CHANGE_ME_org", 12);
+  const orgPassword = await bcrypt.hash(seedPassword(), 12);
   const organizations = [];
   for (const o of orgsData) {
     const user = await prisma.user.create({
@@ -174,7 +175,8 @@ async function main() {
   }
 
   // Platform admin
-  const adminPassword = await bcrypt.hash("CHANGE_ME_admin", 12);
+  const adminPlain = randomPassword();
+  const adminPassword = await bcrypt.hash(adminPlain, 12);
   await prisma.user.create({
     data: {
       email: "admin@volunteermatch.local",
@@ -183,7 +185,7 @@ async function main() {
       role: "ADMIN",
     },
   });
-  console.log("Admin: admin@volunteermatch.local / CHANGE_ME_admin");
+  console.log(`Admin: admin@volunteermatch.local / ${adminPlain} (shown once; save it now)`);
 
   
   for (const org of organizations) {
@@ -206,7 +208,7 @@ async function main() {
   }
 
   // Sample students
-  const studentPassword = await bcrypt.hash("CHANGE_ME_student", 12);
+  const studentPassword = await bcrypt.hash(seedPassword(), 12);
   const students = [
     {
       email: "alex@student.edu",
@@ -504,12 +506,9 @@ async function main() {
   }
 
   console.log("Seed completed successfully!");
-  console.log("Demo accounts (password: CHANGE_ME_student / CHANGE_ME_org):");
-  console.log("  Student: alex@student.edu / CHANGE_ME_student");
-  console.log("  Student: jordan@student.edu / CHANGE_ME_student");
-  console.log("  Student: sam@student.edu / CHANGE_ME_student");
-  console.log("  Org: contact@techbridge.org / CHANGE_ME_org");
-  console.log("  (and other org emails with CHANGE_ME_org)");
+  console.log(`Sample accounts (password for all of them: ${seedPassword()}):`);
+  console.log("  Students: alex@student.edu, jordan@student.edu, sam@student.edu");
+  console.log("  Organization: contact@techbridge.org (and the other sample organizations)");
 }
 
 main()

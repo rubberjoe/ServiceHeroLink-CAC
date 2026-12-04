@@ -49,11 +49,11 @@ function OrgAdminInner() {
   }
 
   async function seedStudents() {
-    if (!confirm("Add demo students (name@student.edu, password CHANGE_ME_student) and register them for matching opportunities?")) return;
+    if (!confirm("Add demo students (name@student.edu) and register them for matching opportunities? They share one password, shown when they're created.")) return;
     setMsg("Creating demo students…");
     const res = await fetch("/api/admin/seed-demo-students", { method: "POST" });
     const data = await res.json();
-    setMsg(res.ok ? `Created ${data.created} students (${data.skipped} existed); ${data.registrations} registrations added.` : data.error || "Failed");
+    setMsg(res.ok ? `Created ${data.created} students (${data.skipped} existed); ${data.registrations} registrations added. Their password: ${data.password}` : data.error || "Failed");
   }
 
   async function act(organizationId: string, action: string) {
