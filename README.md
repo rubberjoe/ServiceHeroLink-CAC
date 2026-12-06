@@ -81,6 +81,4 @@ We came up with the idea, chose the features and the safeguards, and tested the 
 an AI coding assistant, wrote the code from our instructions; [AI_LOG.md](AI_LOG.md) records what it
 wrote, because the Congressional App Challenge asks entrants to disclose AI help.
 
-Developers who want to run their own copy: see [docs/SETUP.md](docs/SETUP.md).
-
 All rights reserved. Not affiliated with VolunteerMatch.org.
