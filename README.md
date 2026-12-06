@@ -4,8 +4,7 @@
 
 Joseph and Lucas Maillet · Built for the 2026 Congressional App Challenge
 
-**Live site: [volunteermatch-mbnl.onrender.com](https://volunteermatch-mbnl.onrender.com)**. Click
-**Try the demo** for a ready-made student or organization account, no sign-up needed.
+**Live site: [volunteermatch-mbnl.onrender.com](https://volunteermatch-mbnl.onrender.com)**
 
 ![ServiceHeroLink home page](docs/screenshot.webp)
 
@@ -15,128 +14,73 @@ High school students need volunteer hours for graduation, clubs and scholarships
 volunteer sites are long lists that ignore a student's age and schedule, and finished hours end up
 as a number on a form. Small nonprofits, meanwhile, struggle to find teen volunteers.
 
-ServiceHeroLink matches students with opportunities near them in DuPage County, Illinois, and
-explains every match:
+ServiceHeroLink matches students with volunteer opportunities near them in DuPage County, Illinois,
+explains why each one is a good fit, and turns finished hours into a verified record of the skills
+they built. Organizations get a simple way to post opportunities, manage volunteers and confirm
+hours.
 
-- **Smart matching.** Every listing gets a match score from the student's interests, skills,
-  distance, age and schedule, with the reasons shown ("Free on Saturday mornings", "4.2 mi away").
-  An AI model also matches by meaning, so "I love little kids" finds childcare listings.
-- **Hard rules the AI can't break.** Age limits and each student's "avoid" list ("allergic to cats,
-  nothing before 9") are filters, so an unsafe or unwanted listing never shows up.
-- **Hours become skills.** After a shift, a student writes a short reflection; the AI picks out the
-  career skills they used and quotes their own words as proof. A career planner turns a goal like
-  "I want to be a nurse" into real next steps.
-- **Verified hours.** Organizations accept applications, schedule shifts and confirm completed
-  hours, so students get a printable record they can trust.
-- **Help for nonprofits.** Organizations post listings (or photograph a paper flyer and let the AI
-  fill in the form), review applicants, run check-ins, and send one-tap thank-you notes.
-- **For everyone.** Works in English and Spanish, installs as a phone app, and keeps working with
-  simple keyword rules if the AI is unavailable.
+## How to run it
 
-More detail on every AI feature, its guardrails and its test results is in
-[docs/AI.md](docs/AI.md).
+Open **[volunteermatch-mbnl.onrender.com](https://volunteermatch-mbnl.onrender.com)** in any
+browser. Nothing to install.
 
-## Tech stack
+1. Click **Try the demo**.
+2. Pick **Student** or **Organization**. You're signed in to a ready-made account with sample data,
+   no sign-up needed.
+3. Explore. As a student, start with your dashboard and **Discover**; as an organization, start
+   with your listings and applicants.
 
-- [Next.js 14](https://nextjs.org/) (App Router), React, TypeScript and Tailwind CSS
-- PostgreSQL with [Prisma](https://www.prisma.io/)
-- [NextAuth](https://next-auth.js.org/) for sign-in
-- AI: Claude, Gemini or OpenAI (whichever key you set) for reading text and flyer photos, and the
-  open `all-MiniLM-L6-v2` model, run on our own server, for matching by meaning
-- Hosted on [Render](https://render.com)
+To use it for real, click **Sign up** and create a student or organization account.
 
-## Run it locally
+## Features
 
-You need **Node.js 20 or newer** and a **PostgreSQL** database. The easiest local database is Docker:
+### For students
 
-```bash
-docker run --name servicehero-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 -d postgres:16
-```
+- **Matches that explain themselves.** Every opportunity gets a match score based on your
+  interests, skills, distance, age and schedule, with the reasons spelled out ("Free on Saturday
+  mornings", "4.2 mi away"). Describe what you like in your own words ("I love little kids") and it
+  finds listings that fit.
+- **An "avoid" list it always respects.** Tell it things like "allergic to cats" or "nothing before
+  9 a.m." and those listings never show up. Age limits work the same way.
+- **Discover and map.** Browse recommended opportunities, or see them on a map of the area.
+- **Squad match.** Share a link or code with friends to find opportunities you can all do together.
+- **Scan a flyer.** Take a photo of a paper volunteer flyer and the site turns it into a listing.
+- **Check in with a QR code.** Scan in when you arrive and scan out when you leave; your hours are
+  recorded automatically.
+- **Hours become skills.** After a shift, write a short reflection. The site picks out the career
+  skills you used and quotes your own words as evidence.
+- **Career path planner.** Type a career you're curious about, like "nurse", and get the three
+  skills it needs plus real opportunities that build them.
+- **Verified hours record.** Organizations confirm your completed hours, and you get a printable
+  record and a shareable link a school or scholarship committee can trust.
+- **Certificates and a Year in Service recap.** Make certificates anyone can check with a
+  verification code, and see a recap of your year of service.
+- **School leaderboard.** See which schools give the most verified volunteer hours.
 
-A free hosted Postgres from [Supabase](https://supabase.com) or [Neon](https://neon.tech) works too.
-If you install Postgres yourself, create the database with UTF-8 encoding.
+### For organizations
 
-1. **Get the code and install:**
+- **Post listings in minutes**, or photograph an existing flyer to fill in the form.
+- **Review applicants** and accept or decline them.
+- **Schedule shifts**, including repeating weekly shifts.
+- **Run the day** with a day-of roster and QR codes for volunteers to check in and out.
+- **Thank your volunteers** with a quick note after a shift; it appears on the student's profile.
+- **Impact report** with total hours, shifts and volunteers.
 
-   ```bash
-   git clone https://github.com/rubberjoe/ServiceHeroLink-CAC.git
-   cd ServiceHeroLink-CAC
-   npm install
-   ```
+### For everyone
 
-2. **Configure:** copy the example settings and fill in the two required ones.
+- Works in **English and Spanish**.
+- **Installs as a phone app** straight from the browser.
+- **Safe for teens.** Open to ages 13 and up, students under 18 need a parent's permission to sign
+  up, and organizations carry a "Verified by ServiceHeroLink" badge once we've checked them.
+- Keeps working with simple keyword rules even if the AI is unavailable.
+- **Student stories** page with example journeys.
 
-   ```bash
-   cp .env.example .env
-   ```
+## About
 
-   ```text
-   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/postgres"
-   NEXTAUTH_SECRET="any-long-random-string"
-   NEXTAUTH_URL="http://localhost:3000"
-   NEXT_PUBLIC_APP_URL="http://localhost:3000"
-   APP_URL="http://localhost:3000"
-   ```
+We came up with the idea, chose the features and the safeguards, and tested the site. Claude Code,
+an AI coding assistant, wrote the code from our instructions; [AI_LOG.md](AI_LOG.md) records what it
+wrote, because the Congressional App Challenge asks entrants to disclose AI help.
 
-   Everything else in `.env.example` is optional. With no AI key, every feature still works on
-   keyword rules; add `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` or `OPENAI_API_KEY` to turn the AI on.
-
-3. **Create the tables and add sample data:**
-
-   ```bash
-   npx prisma migrate deploy
-   npx tsx prisma/seed.ts
-   ```
-
-   The seed prints the sample accounts and their password when it finishes. Set `SEED_PASSWORD`
-   in `.env` first if you want to choose it; otherwise it's random.
-
-4. **Start it:**
-
-   ```bash
-   npm run dev
-   ```
-
-   Open <http://localhost:3000>. Sign in with a sample account, or click **Try the demo**.
-
-Optional: `npm run db:seed:demo` adds real DuPage County organizations and listings (built from
-public information).
-
-## Project structure
-
-```
-src/app/            Pages and API routes (Next.js App Router)
-  (student)/        Student pages: dashboard, hours, growth, discover, squad...
-  (org)/            Organization dashboard: listings, applicants, schedule, check-in
-  admin/            Admin tools: verifying organizations, reviewing flagged listings
-  api/              Server endpoints
-src/lib/            Matching, AI, avoid rules, skills, growth formula, permissions
-src/components/     Shared React components
-prisma/             Database schema, migrations and seed scripts
-scripts/            Deploy script and evaluation scripts (npm run eval:*)
-evals/              Test sets for the evaluation scripts
-docs/               AI details (AI.md) and deployment notes (DEPLOY.md)
-```
-
-## Testing the AI
-
-The evaluation scripts measure each AI feature against a simple keyword baseline and only read the
-database. For example `npm run eval:avoid`, `npm run eval:safety` and `npm run eval:career`. The
-full list, with results so far, is in [docs/AI.md](docs/AI.md#tests-and-results) and
-[evals/README.md](evals/README.md).
-
-## Deploying
-
-Render settings, the production URL, migrations and creating an admin are in
-[docs/DEPLOY.md](docs/DEPLOY.md).
-
-## How we built it
-
-We came up with the idea, chose the features and the safeguards, set up the hosting, database and
-AI accounts, and tested the site. Claude Code, an AI coding assistant, wrote the code from our
-instructions. [AI_LOG.md](AI_LOG.md) records what it wrote and what changed afterward, because the
-Congressional App Challenge asks entrants to disclose AI help.
-
-## License
+Developers who want to run their own copy: see [docs/SETUP.md](docs/SETUP.md).
 
 All rights reserved. Not affiliated with VolunteerMatch.org.
